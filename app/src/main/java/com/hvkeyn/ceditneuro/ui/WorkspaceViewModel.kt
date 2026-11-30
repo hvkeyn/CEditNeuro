@@ -3817,6 +3817,7 @@ class WorkspaceViewModel(
             ResearchFigureTool(ws),
             com.hvkeyn.ceditneuro.tools.ResearchPlotTool(ws),
             com.hvkeyn.ceditneuro.tools.ResearchRunTool(ws),
+            com.hvkeyn.ceditneuro.tools.PaperTextTool(appContext, ws),
             com.hvkeyn.ceditneuro.tools.LearnTool(ws),
             com.hvkeyn.ceditneuro.tools.CrewTool(ws, { linkName }) { beacon.relay("CREW $it") },
             com.hvkeyn.ceditneuro.tools.VideoBriefTool(agentNet) { settingsStore.current.networkEnabled },

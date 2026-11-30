@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.100
+## New in 0.99.101
+
+- **Scientific paper videos**: the new `paper-explainer` skill and `paper_text` tool turn a digital PDF or an arXiv topic into a sourced 90–180 second explainer. `paper_text` extracted the real arXiv 1706.03762 PDF on the phone: 15 pages, 39,590 characters. The build is one HTML/CSS/SVG/Canvas film rendered by `render_video`, with optional `voiceover`; no Manim, LaTeX, Python, or 3Blue1Brown assets.
 
 - **Russian, compact update dialog**: the self-update prompt now says «Обновление», «Скачиваю…», «Обновить», «Позже» and does not dump the English GitHub release body into a tall, clipped box. Long content scrolls inside a 300 dp limit.
 

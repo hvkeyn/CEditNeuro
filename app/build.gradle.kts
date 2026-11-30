@@ -18,8 +18,8 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
         }
-        versionCode = 216
-        versionName = "0.99.100"
+        versionCode = 217
+        versionName = "0.99.101"
     }
 
     buildTypes {
@@ -134,6 +134,7 @@ dependencies {
     implementation("com.googlecode.javaewah:JavaEWAH:1.2.3")
     implementation(libs.apksig)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.pdfbox.android)
 }
 
 val packWebShell = tasks.register<Copy>("packWebShell") {

@@ -20,6 +20,14 @@ class ReverseSkillTest {
     }
 
     @Test
+    fun paperExplainerKeepsScienceButNotManim() {
+        val text = StarterSkills.skills.getValue("paper-explainer")
+        listOf("paper_text", "3Blue1Brown", "Manim", "render_video", "Do not invent", "voiceover")
+            .forEach { assertTrue("paper-explainer lacks $it", text.contains(it, ignoreCase = true)) }
+        assertTrue(text.length <= 12_000)
+    }
+
+    @Test
     fun archifyWritesTypedIrWithoutClaimingNodeValidation() {
         val text = StarterSkills.skills.getValue("archify")
         listOf("typed JSON IR", "upstream", "Node", "architecture", "sequence", "interactive")

@@ -101,6 +101,7 @@ object ToolGroups {
         "research_figure",
         "research_plot",
         "research_run",
+        "paper_text",
         "video_brief",
             "web_search",
             "calculate",

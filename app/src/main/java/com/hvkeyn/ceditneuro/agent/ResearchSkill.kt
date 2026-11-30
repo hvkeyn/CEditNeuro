@@ -2443,6 +2443,63 @@ object StarterSkills {
 
             If the user has a computer and wants the full kit, point them to https://github.com/sarpstar/cinecode and its `SKILL.md`; install Node 22+, Python, ffmpeg, and Chrome there. Do not copy its scripts into this project or install them on the phone.
         """.trimIndent() + "\n",
+        "paper-explainer" to """
+            # Paper Explainer: a rigorous science video
+
+            Use this when the user gives an arXiv paper, a PDF, a scientific topic, or a data set and wants an educational video in the spirit of a visual math explainer. The reference is the **teaching method** of channels such as 3Blue1Brown — one idea at a time, motion that shows the mechanism, and a calm spoken line — not their branding, voice, music, or copied scenes.
+
+            ## Read the paper first
+
+            1. If the user has a PDF, `load_tools group=study`, then `paper_text path=<file>.pdf`. Read the saved `research/<name>.txt` with `read_file`. If a URL ends in `.pdf`, `http_request url=... save_path=research/paper.pdf`, then `paper_text`.
+            2. If there is no PDF, `reference source=arxiv query=<title>` for the abstract, or `http_request` the paper's HTML page. Say when only the abstract was read.
+            3. Write `paper/<slug>/sources.md`: title, authors, year, arXiv/DOI URL, and the exact claims used. A number or result on screen must appear in the extracted text. Do not infer a number from a chart.
+            4. `paper_text` reads the text layer only. Formulas, figures, and scanned pages can be broken or absent. Do not reconstruct an equation you cannot read; say it was not extracted.
+
+            ## Script before animation
+
+            Write `paper/<slug>/script.md` with 6–10 beats for a 90–180 second video:
+
+            | beat | claim | visual | evidence |
+            |---|---|---|---|
+
+            The beats:
+
+            1. a question or surprising result;
+            2. the setup and why it matters;
+            3. the mechanism, one transformation at a time;
+            4. the experiment or proof;
+            5. the result, with the real number;
+            6. the limitation, and what the paper did not show;
+            7. a takeaway.
+
+            Keep one claim per scene. A spoken sentence is 10–20 words. Do not write "as we can see" over a static title card.
+
+            ## Visual language
+
+            Build **one self-contained HTML composition** with inline CSS, SVG, and Canvas. No Manim, LaTeX, Python, Node, ffmpeg, external font, CDN, or image.
+
+            - dark ink field, one warm accent, and one cool accent; system serif for the idea, sans for labels;
+            - a persistent object that moves or transforms, not a slideshow of unrelated cards;
+            - equations only as actual symbols from the paper, revealed one step at a time; if unsure, use a labeled diagram instead;
+            - a real chart only when the paper supplied the numbers; otherwise mark "illustrative";
+            - captions with the same words as the narration;
+            - `data-duration` and `window.__timelines` as required by `render_video`.
+
+            If the user asks for a 3Blue1Brown look, say "inspired by visual math explainers" and keep the work original. Do not use that creator's name, logo, voice, or music.
+
+            ## Voice, music, render
+
+            - `voiceover` only when a spoken track is wanted and a voice is configured. Do not invent a voice or fake a transcript.
+            - If narration exists, keep the video duration at or above the WAV duration; do not stretch audio to fill a guess.
+            - Music and effects are optional and must be project assets with a known license; no downloaded commercial track.
+            - `load_tools group=video`, then `render_video path=paper/<slug>/film.html out=paper/<slug>/film.mp4 fps=30`.
+            - Inspect the result: path, size, duration, dimensions, frame count. Fix one visible fault and render again.
+            - Write `paper/<slug>/receipt.md` with the paper URL, beats, source claims, and the exact render result.
+
+            ## Boundaries
+
+            This is a code animation, not Manim or a human-produced lecture. Do not claim LaTeX typesetting, six parallel agents, a YouTube upload, or a peer-reviewed summary. Do not upload a private paper. Do not use a real person's likeness or a living researcher's voice. If the paper is paywalled, do not bypass it; use the abstract and say so.
+        """.trimIndent() + "\n",
         "hyperframes" to """
             # Make a video as HTML
 

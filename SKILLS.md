@@ -2,7 +2,7 @@
 
 A complete snapshot of every skill available in CEditNeuro **0.99.31 (versionCode 147)**, taken on **2026-10-22**, updated **2026-10-24**, from the phone's app-scope folder and the built-in source.
 
-**50 skills:** 48 starter skills, 1 built-in (`research`), 1 user skill (`photo-ocr`). All are app scope on this phone; no project-scope skill was present in the checked projects.
+**51 skills:** 49 starter skills, 1 built-in (`research`), 1 user skill (`photo-ocr`). All are app scope on this phone; no project-scope skill was present in the checked projects.
 
 This file is a catalog and a porting guide. The app does not load `SKILLS.md`; it loads the `.md` files in the two skill folders described below. The JSON at the end is the same inventory in a machine-readable form.
 
@@ -239,6 +239,7 @@ Alphabetical. `Origin`: **starter** = written by `StarterSkills`; **builtin** = 
 | 48 | [cinecode](#cinecode) | starter | a short film, ad, explainer, or music video must be written in code | video | 5,040 |
 | 49 | [reelmimic](#reelmimic) | starter | a reference video must become a new 2D animation in its style | video | 3,491 |
 | 50 | [archify](#archify) | starter | a multi-node system diagram should be explored | visual | 2,417 |
+| 51 | [paper-explainer](#paper-explainer) | starter | a paper or scientific topic should become a teaching video | video | 3,653 |
 
 ## Every skill
 
@@ -435,6 +436,18 @@ Alphabetical. `Origin`: **starter** = written by `StarterSkills`; **builtin** = 
 **Tools:** `health_log`, `health_panel`, `health_trend`, `health_index` (group `health`).
 
 **Shape:** read only the named file; save each printed value with its unit and range; `health_panel`; a value outside the sheet's range is reported as such and a doctor is suggested; no disease name from a number; quote a scan impression only as written; the record stays in the project; turn off when done.
+
+### paper-explainer
+
+**Scope:** app · **Origin:** starter · **File:** `paper-explainer.md` · **Size:** 3,653 chars
+
+**Trigger:** a paper, PDF, scientific topic, or data set should become a short educational video.
+
+**Use:** `use_skill name=paper-explainer scope=app`
+
+**Shape:** `paper_text` for a digital PDF, real claims and numbers, 6–10 beats, one HTML/CSS/SVG/Canvas composition, `render_video`, optional `voiceover`. Uses the teaching method of visual math channels, not their branding or assets; no Manim/LaTeX/Python.
+
+**Group(s):** study, video · **Tool(s):** `paper_text`, `reference`, `http_request`, `read_file`, `write_file`, `chart`, `voiceover`, `render_video`, `open_file`, `load_tools`
 
 ### archify
 
@@ -818,7 +831,8 @@ The JSON below is the same inventory. `origin` is `starter`, `builtin`, or `user
 {"name": "frontend-design", "scope": "app", "origin": "starter", "trigger": "a landing page, cabinet, form, or product screen", "groups": ["design"], "tools": ["http_request", "write_file", "design_system"], "requires_skills": ["hyperframes", "web-to-app"], "chars": 4804, "file": "frontend-design.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "genealogy", "scope": "app", "origin": "starter", "trigger": "family history, ancestors, or archive records in the former USSR", "groups": ["remote"], "tools": ["write_file", "read_file", "run_command", "http_request", "browse_page", "load_tools"], "chars": 11976, "file": "genealogy.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "health", "scope": "app", "origin": "starter", "trigger": "a lab sheet, scan report, or family health record", "groups": ["health"], "tools": ["health_log", "health_panel", "health_trend", "health_index"], "chars": 1361, "file": "health.md", "source": "ResearchSkill.kt#StarterSkills"},
-    {"name": "archify", "scope": "app", "origin": "starter", "trigger": "a multi-node system diagram should be explored", "groups": ["visual"], "tools": ["archify", "open_file", "write_file", "read_file"], "chars": 2417, "file": "archify.md", "source": "ResearchSkill.kt#StarterSkills"},
+    {"name": "paper-explainer", "scope": "app", "origin": "starter", "trigger": "a paper or scientific topic should become a teaching video", "groups": ["study", "video"], "tools": ["paper_text", "reference", "http_request", "read_file", "write_file", "chart", "voiceover", "render_video", "open_file", "load_tools"], "chars": 3653, "file": "paper-explainer.md", "source": "ResearchSkill.kt#StarterSkills"},
+{"name": "archify", "scope": "app", "origin": "starter", "trigger": "a multi-node system diagram should be explored", "groups": ["visual"], "tools": ["archify", "open_file", "write_file", "read_file"], "chars": 2417, "file": "archify.md", "source": "ResearchSkill.kt#StarterSkills"},
 {"name": "reelmimic", "scope": "app", "origin": "starter", "trigger": "a reference video must become a new 2D animation in its style", "groups": ["video"], "tools": ["rea_video", "download_video", "render_video", "open_file", "read_file", "write_file", "edit_file", "http_request", "load_tools"], "chars": 3491, "file": "reelmimic.md", "source": "ResearchSkill.kt#StarterSkills"},
 {"name": "cinecode", "scope": "app", "origin": "starter", "trigger": "a short film, ad, explainer, or music video must be written in code", "groups": ["video"], "tools": ["render_video", "open_file", "read_file", "write_file", "edit_file", "http_request", "load_tools"], "chars": 5040, "file": "cinecode.md", "source": "ResearchSkill.kt#StarterSkills"},
 {"name": "hyperframes", "scope": "app", "origin": "starter", "trigger": "a video, animation, title card, or HyperFrames composition", "groups": [], "tools": ["render_video", "edit_video", "sound_effect", "make_music", "voiceover", "web_search", "http_request", "write_file", "edit_file"], "chars": 11930, "file": "hyperframes.md", "source": "ResearchSkill.kt#StarterSkills"},
