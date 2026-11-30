@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.99
+## New in 0.99.100
+
+- **Russian, compact update dialog**: the self-update prompt now says «Обновление», «Скачиваю…», «Обновить», «Позже» and does not dump the English GitHub release body into a tall, clipped box. Long content scrolls inside a 300 dp limit.
 
 - **Archify diagrams**: a typed JSON IR now becomes a self-contained interactive HTML/SVG system diagram. Five modes (architecture, workflow, sequence, data-flow, lifecycle), click-to-focus, details, light/dark, groups, and up to 16 nodes, with an inline SVG preview in the chat. The upstream Node CLI and its 9-point validator are not installed or claimed.
 

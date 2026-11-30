@@ -122,6 +122,14 @@ import com.hvkeyn.ceditneuro.workspace.StoragePaths
 import kotlinx.coroutines.launch
 import java.io.File
 
+private fun updateErrorText(raw: String): String = when {
+    raw.contains("Could not download", ignoreCase = true) -> "Не удалось скачать обновление."
+    raw.contains("empty", ignoreCase = true) -> "Файл обновления пуст."
+    raw.contains("Could not open", ignoreCase = true) -> "Не удалось открыть файл обновления."
+    raw.contains("permission", ignoreCase = true) -> "Нет разрешения на установку. Разрешите установку из этого приложения."
+    else -> "Ошибка обновления. Попробуйте ещё раз."
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkspaceScreen(viewModel: WorkspaceViewModel) {
@@ -193,21 +201,23 @@ fun WorkspaceScreen(viewModel: WorkspaceViewModel) {
             onDismissRequest = {
                 if (!update.downloading && !update.installing) viewModel.dismissUpdate()
             },
-            title = { Text("Update ${update.versionName}") },
+            title = { Text("Обновление ${update.versionName}") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 300.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Text(
                         when {
-                            update.error != null -> update.error
-                            update.installing -> "Installing. Confirm the system prompt if Android asks. The app will reopen when it finishes."
-                            update.downloading && percent != null -> "Downloading… $percent%"
-                            update.downloading -> "Downloading…"
-                            else -> "Version ${update.versionName} is available. Download and install it?"
+                            update.error != null -> updateErrorText(update.error)
+                            update.installing -> "Устанавливаю. Подтвердите системный запрос, если Android его покажет. Приложение откроется заново."
+                            update.downloading && percent != null -> "Скачиваю… $percent%"
+                            update.downloading -> "Скачиваю…"
+                            else -> "Доступна версия ${update.versionName}. Скачать и установить?"
                         },
                     )
-                    if (update.notes.isNotBlank() && update.error == null && !update.downloading) {
-                        Text(update.notes)
-                    }
                     if (update.downloading || update.installing) {
                         if (update.downloading && update.total > 0) {
                             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
@@ -220,24 +230,25 @@ fun WorkspaceScreen(viewModel: WorkspaceViewModel) {
             confirmButton = {
                 when {
                     update.replaceInstalled -> TextButton(onClick = { viewModel.uninstallForUpdate(context) }) {
-                        Text("Uninstall old app")
+                        Text("Удалить старую версию")
                     }
                     update.needsInstallPermission -> TextButton(onClick = viewModel::allowInstalls) {
-                        Text("Allow installs")
+                        Text("Разрешить установку")
                     }
-                    update.error != null -> TextButton(onClick = viewModel::retryUpdate) { Text("Retry") }
-                    waiting -> TextButton(onClick = viewModel::confirmUpdate) { Text("Update") }
+                    update.error != null -> TextButton(onClick = viewModel::retryUpdate) { Text("Повторить") }
+                    waiting -> TextButton(onClick = viewModel::confirmUpdate) { Text("Обновить") }
                 }
             },
             dismissButton = {
                 if (!update.downloading && !update.installing) {
                     TextButton(onClick = viewModel::dismissUpdate) {
-                        Text(if (update.error != null) "Close" else "Later")
+                        Text(if (update.error != null) "Закрыть" else "Позже")
                     }
                 }
             },
         )
     }
+
 
     state.execPrompt?.let { reason ->
         AlertDialog(
