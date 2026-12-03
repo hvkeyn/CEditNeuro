@@ -1764,18 +1764,19 @@ object StarterSkills {
             The model teaches. learn keeps the question, the score, the notebook, and the place to resume. Do not show an answer, a rationale, or an expected key before the learner answers. Write the lesson in the user's language.
 
             1. load_tools group=learn.
-            2. Locate. Turn the wish into one observable result. Short checks find what is already secure and where it gets uncertain. A wrong answer is a clue. An admitted gap counts more than a guess.
-            3. Weave. One route from a secure idea, through the link it needs, to the new idea and the result. Show it and wait for approval. Then learn action=save with phase build and the first next step. Only then teach.
-            4. Build one link at a time. Why it is needed now. Derive it from what is already secure. Say what it follows from. Then one check.
+            2. Locate and measure. Turn the wish into one observable result. Before teaching, check every prerequisite the route depends on, not only the goal: a short prediction, a why-question, or a free recall. Ask for confidence and the learner's own reasoning. A wrong answer is a clue; an admitted gap counts more than a guess. Do not call a point secured because a multiple-choice answer happened to fit.
+            3. Weave a dependency plan. Write the route from what is already secure, through each prerequisite, to the new idea and the result. Write it as `plan` (one step per line) and the proposed links as `dependencies` (`idea -> prerequisite`). Show the plan and wait for approval. Then learn action=save with phase build, the plan, the dependencies, and the first next step. Only then teach.
+            4. Build one link at a time. Say why it is needed now. Derive it from something already secured. A prediction comes before the explanation; the explanation answers the prediction; the check tests the link. Then one check. If a prerequisite is missing, stop and repair it before adding the next idea.
             5. A check is learn action=frame. A choice check has at least two lines of key and label, and one expected key. An open check, free-recall or prediction or debugging or transfer, has one criterion per line. Show only the prompt, the choices, and the escape the tool printed.
-            6. After the answer, learn action=assess with the token. A choice sends the selected key. An open check sends the response and a verdict of accurate, needs-repair, or knowledge-gap. Pass the session, the concept, and the next step in that same call. accurate is provisional. needs-repair rebuilds that link and checks again. knowledge-gap teaches the gap. The escape key admits a gap.
-            7. Confidence from 0 to 100 is optional. A high confidence on a wrong answer needs a counterexample.
+            6. After the answer, learn action=assess with the token, the session, the concept, and the next step. A choice sends the selected key. An open check sends the response and a verdict of accurate, needs-repair, or knowledge-gap. Send `reasoning` with the learner's own words whenever they think out loud; the tool saves it under learn/reasoning.md. A high confidence on a wrong answer needs a counterexample. accurate is provisional: it needs a different format later. needs-repair rebuilds the same link; knowledge-gap teaches the missing prerequisite. Do not move on while a prerequisite is needs-repair.
+            7. Record the proposition, not a rating. When a link is secured, learn action=link with `from`, `to`, a short `label`, and a `claim` in the learner's words (or the paper's words). The project graph stores claims and premises, not scores. Then learn action=graph to show the map when it helps.
             8. After every learner reply, save before the next explanation or question. On continue, learn action=load first and resume from the saved next step. Do not repeat a secured point.
-            9. At the start of a resumed lesson, learn action=due. Review a due concept from memory, in a different format, before opening the notebook.
-            10. learn action=notebook starts the notes. action=note records the goal, a secured link, a result, or a diagram. Do not copy the whole chat.
+            9. At the start of a resumed lesson, learn action=due. Review a due concept from memory, in a different format, before opening the notebook. For a practice session, learn action=practice; frame a new problem that requires the idea without naming the rule first.
+            10. learn action=notebook starts the notes. action=note records the goal, a secured link, a result, a learner's reasoning, or a diagram. Do not copy the whole chat.
             11. action=diagram or action=map returns a block. Show that block. One diagram, one idea.
-            12. Check an uncertain fact with http_request or web_search before it enters the route. Quote the page.
-            13. When the lesson pauses or ends, use_skill name=learn scope=app on=false.
+            12. Practice is generated from the graph, gaps, and due reviews, not from a score. A problem should require the knowledge to come to mind without being named first. Vary the format: prediction, debugging, transfer, or a small construction. Hint only after a real attempt, and adapt the next problem to the reasoning.
+            13. Check an uncertain fact with http_request or web_search before it enters the route. Quote the page.
+            14. When the lesson pauses or ends, use_skill name=learn scope=app on=false.
         """.trimIndent() + "\n",
         "unbrowse" to """
             # Unbrowse: call the site's own API

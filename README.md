@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.101
+## New in 0.99.102
+
+- **Concept Loom: measured learning**: the lesson now stores a dependency plan and prerequisite links, captures the learner's own reasoning, exposes a project knowledge graph of claims and premises (`action=link`, `action=graph`), and picks the next practice target from admitted gaps/due reviews (`action=practice`). The skill follows the measure → plan → teach → repair → practice loop; no claim is secured by one multiple-choice answer.
 
 - **Scientific paper videos**: the new `paper-explainer` skill and `paper_text` tool turn a digital PDF or an arXiv topic into a sourced 90–180 second explainer. `paper_text` extracted the real arXiv 1706.03762 PDF on the phone: 15 pages, 39,590 characters. The build is one HTML/CSS/SVG/Canvas film rendered by `render_video`, with optional `voiceover`; no Manim, LaTeX, Python, or 3Blue1Brown assets.
 

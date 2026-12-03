@@ -207,7 +207,7 @@ Alphabetical. `Origin`: **starter** = written by `StarterSkills`; **builtin** = 
 | 16 | [health](#health) | starter | a lab sheet, scan report, or family health record | health | 1,361 |
 | 17 | [genealogy](#genealogy) | starter | family history, ancestors, or archive records in the former USSR | remote | 11,976 |
 | 18 | [hyperframes](#hyperframes) | starter | a video, animation, title card, or HyperFrames composition | video | 11,930 |
-| 19 | [learn](#learn) | starter | learn a subject, be taught, or practice | learn | 2,501 |
+| 19 | [learn](#learn) | starter | learn a subject, be taught, or practice | learn | 3,924 |
 | 20 | [mobile-control](#mobile-control) | starter | operate another Android app through accessibility refs | device | 7,722 |
 | 21 | [net-map](#net-map) | starter | a network must be drawn from packets | study | 5,603 |
 | 22 | [network-study](#network-study) | starter | a network concept or topology must be taught with a drawing | study, device | 6,531 |
@@ -497,7 +497,7 @@ Alphabetical. `Origin`: **starter** = written by `StarterSkills`; **builtin** = 
 
 ### learn
 
-**Scope:** app · **Origin:** starter · **File:** `learn.md` · **Size:** 2,501 chars
+**Scope:** app · **Origin:** starter · **File:** `learn.md` · **Size:** 3,924 chars
 
 **Use when:** the user wants to learn a subject, be taught, or practice until they can explain why something follows.
 
@@ -836,7 +836,7 @@ The JSON below is the same inventory. `origin` is `starter`, `builtin`, or `user
 {"name": "reelmimic", "scope": "app", "origin": "starter", "trigger": "a reference video must become a new 2D animation in its style", "groups": ["video"], "tools": ["rea_video", "download_video", "render_video", "open_file", "read_file", "write_file", "edit_file", "http_request", "load_tools"], "chars": 3491, "file": "reelmimic.md", "source": "ResearchSkill.kt#StarterSkills"},
 {"name": "cinecode", "scope": "app", "origin": "starter", "trigger": "a short film, ad, explainer, or music video must be written in code", "groups": ["video"], "tools": ["render_video", "open_file", "read_file", "write_file", "edit_file", "http_request", "load_tools"], "chars": 5040, "file": "cinecode.md", "source": "ResearchSkill.kt#StarterSkills"},
 {"name": "hyperframes", "scope": "app", "origin": "starter", "trigger": "a video, animation, title card, or HyperFrames composition", "groups": [], "tools": ["render_video", "edit_video", "sound_effect", "make_music", "voiceover", "web_search", "http_request", "write_file", "edit_file"], "chars": 11930, "file": "hyperframes.md", "source": "ResearchSkill.kt#StarterSkills"},
-    {"name": "learn", "scope": "app", "origin": "starter", "trigger": "learn a subject, be taught, or practice", "groups": ["learn"], "tools": ["learn", "http_request", "web_search"], "chars": 2501, "file": "learn.md", "source": "ResearchSkill.kt#StarterSkills"},
+    {"name": "learn", "scope": "app", "origin": "starter", "trigger": "learn a subject, be taught, or practice", "groups": ["learn"], "tools": ["learn", "http_request", "web_search"], "chars": 3924, "file": "learn.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "mobile-control", "scope": "app", "origin": "starter", "trigger": "operate another Android app through accessibility refs", "groups": ["device"], "tools": ["ui_snapshot", "ui_act", "ui_find", "ui_collect", "ui_display", "ui_frame", "list_apps", "device_status", "shizuku_exec", "fetch_system_layout", "execute_system_action", "clipboard"], "chars": 7722, "file": "mobile-control.md", "source": "ResearchSkill.kt#StarterSkills"}
 {"name": "net-map", "scope": "app", "origin": "starter", "trigger": "a network must be drawn from packets", "groups": ["study"], "tools": ["net_audit", "capture_dump", "read_dump", "research_figure"], "chars": 5603, "file": "net-map.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "network-study", "scope": "app", "origin": "starter", "trigger": "a network concept or topology must be taught with a drawing", "groups": ["study", "device"], "tools": ["net_audit", "capture_dump", "read_dump", "write_file", "network_card", "open_file", "load_tools"], "chars": 6531, "file": "network-study.md", "source": "ResearchSkill.kt#StarterSkills"},

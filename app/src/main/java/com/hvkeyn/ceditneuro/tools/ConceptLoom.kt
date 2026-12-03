@@ -1,8 +1,11 @@
 package com.hvkeyn.ceditneuro.tools
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -139,7 +142,7 @@ class ConceptLoom {
         if (mode !in MODES) error("mode is guided, practice, review, or challenge.")
         val now = Instant.now().toString()
         val written = buildJsonObject {
-            put("schemaVersion", 2)
+            put("schemaVersion", 3)
             put("sessionId", id)
             put("topic", required(state.string("topic").ifBlank { previous?.string("topic").orEmpty() }, "topic"))
             put("goal", required(state.string("goal").ifBlank { previous?.string("goal").orEmpty() }, "goal"))
@@ -147,6 +150,8 @@ class ConceptLoom {
             put("mode", mode)
             put("notebookPath", state.string("notebookPath").ifBlank { previous?.string("notebookPath").orEmpty() })
             put("route", state.string("route").ifBlank { previous?.string("route").orEmpty() })
+            put("plan", state.string("plan").ifBlank { previous?.string("plan").orEmpty() })
+            put("dependencies", state.string("dependencies").ifBlank { previous?.string("dependencies").orEmpty() })
             put("secured", state.string("secured").ifBlank { previous?.string("secured").orEmpty() })
             put("gaps", state.string("gaps").ifBlank { previous?.string("gaps").orEmpty() })
             put("evidence", state.string("evidence").ifBlank { previous?.string("evidence").orEmpty() })
@@ -236,6 +241,118 @@ class ConceptLoom {
             put("nextStep", nextStep)
         })
     }
+
+    /** Add one premise -> conclusion link to the project knowledge graph. */
+    fun link(root: File, from: String, to: String, label: String, claim: String, session: String): String {
+        val a = nodeId(from)
+        val b = nodeId(to)
+        if (a == b) error("A link needs two different ideas.")
+        val cleanClaim = claim.trim().take(600)
+        val cleanLabel = label.trim().take(100)
+        val file = graphFile(root)
+        val previous = readGraph(file)
+        val nodes = previous["nodes"] as? JsonObject ?: JsonObject(emptyMap())
+        val edges = previous["edges"] as? JsonArray ?: JsonArray(emptyList())
+        val now = Instant.now().toString()
+        val nextNodes = buildJsonObject {
+            nodes.forEach { (key, value) -> put(key, value) }
+            put(a, buildJsonObject {
+                put("id", a); put("claim", from.trim().take(600)); put("session", session)
+                put("createdAt", (nodes[a] as? JsonObject)?.string("createdAt").orEmpty().ifBlank { now })
+            })
+            put(b, buildJsonObject {
+                put("id", b); put("claim", to.trim().take(600)); put("session", session)
+                put("createdAt", (nodes[b] as? JsonObject)?.string("createdAt").orEmpty().ifBlank { now })
+            })
+            if (cleanClaim.isNotBlank()) put("claim_" + a + "_" + b, buildJsonObject {
+                put("id", "claim_$a-$b"); put("claim", cleanClaim); put("session", session); put("createdAt", now)
+            })
+        }
+        val already = edges.any { edge ->
+            val e = edge as? JsonObject ?: return@any false
+            e.string("from") == a && e.string("to") == b && e.string("label") == cleanLabel
+        }
+        val nextEdges = if (already) edges else buildJsonArray {
+            edges.forEach { add(it) }
+            add(buildJsonObject { put("from", a); put("to", b); put("label", cleanLabel); put("session", session) })
+        }
+        val graph = buildJsonObject {
+            put("schemaVersion", 1)
+            put("nodes", nextNodes)
+            put("edges", nextEdges)
+            put("updatedAt", now)
+        }
+        writeGraph(file, graph)
+        return "Linked $a -> $b${if (cleanLabel.isNotBlank()) " ($cleanLabel)" else ""}. Graph: ${graphFile(root).relativeTo(root).path}"
+    }
+
+    /** A compact Mermaid map of the project's propositions; no ratings, only claims and premises. */
+    fun graph(root: File): String {
+        val file = graphFile(root)
+        val graph = readGraph(file)
+        val nodes = graph["nodes"] as? JsonObject ?: JsonObject(emptyMap())
+        val edges = graph["edges"] as? JsonArray ?: JsonArray(emptyList())
+        if (edges.isEmpty()) return "No proposition links yet. Use action=link to connect two ideas."
+        val sb = StringBuilder("```mermaid\nflowchart LR\n")
+        nodes.forEach { (key, value) ->
+            if (key.startsWith("claim_")) return@forEach
+            val claim = (value as? JsonObject)?.string("claim").orEmpty().ifBlank { key }
+            sb.append("  ").append(mermaidId(key)).append("[/\"").append(mermaid(claim)).append("\"/]\n")
+        }
+        edges.forEach { edge ->
+            val e = edge as? JsonObject ?: return@forEach
+            val label = e.string("label")
+            sb.append("  ").append(mermaidId(e.string("from"))).append(" -->")
+            if (label.isNotBlank()) sb.append("|").append(mermaid(label)).append("|")
+            sb.append(" ").append(mermaidId(e.string("to"))).append("\n")
+        }
+        sb.append("```")
+        return sb.toString()
+    }
+
+    /** What to practice next: an admitted gap first, then a due concept. */
+    fun practice(root: File): String {
+        val (latest, sessions) = load(root, "")
+        val all = if (sessions.isEmpty()) listOfNotNull(latest) else sessions
+        val gaps = all.flatMap { s -> lines(s.string("gaps")).map { s.string("sessionId") to it } }
+        if (gaps.isNotEmpty()) {
+            val (session, concept) = gaps.last()
+            return "practice target: $concept\nsession: $session\nreason: admitted gap\n" +
+                "Frame a new problem that requires this idea without naming it first."
+        }
+        val due = due(root)
+        if (due.isNotEmpty()) {
+            val parts = due.first().split("\t")
+            return "practice target: ${parts.getOrElse(1) { "" }}\nsession: ${parts.getOrElse(0) { "" }}\nreason: due review\n" +
+                "Frame a different-format problem without naming the rule first."
+        }
+        return "practice target: none yet. Check one idea first; practice is generated from gaps and due reviews, not from a rating."
+    }
+
+    private fun graphFile(root: File): File = File(root, ".ceditneuro/learn/graph.json")
+
+    private fun readGraph(file: File): JsonObject =
+        if (!file.isFile) JsonObject(emptyMap())
+        else runCatching { json.parseToJsonElement(file.readText(Charsets.UTF_8)).jsonObject }.getOrDefault(JsonObject(emptyMap()))
+
+    private fun writeGraph(file: File, graph: JsonObject) {
+        file.parentFile?.mkdirs()
+        val temp = File(file.parentFile, file.name + ".tmp")
+        temp.writeText(json.encodeToString(JsonObject.serializer(), graph) + "\n", Charsets.UTF_8)
+        if (!temp.renameTo(file)) { file.writeText(temp.readText(Charsets.UTF_8), Charsets.UTF_8); temp.delete() }
+    }
+
+    private fun nodeId(value: String): String {
+        val clean = value.trim().take(600)
+        if (clean.isEmpty()) error("An idea needs a name.")
+        return "n" + Integer.toHexString(clean.hashCode())
+    }
+
+    private fun mermaidId(value: String): String = "n" + Integer.toHexString(value.hashCode())
+
+    private fun mermaid(value: String): String = value.replace("\"", "'").replace("\n", " ").take(120)
+
+    private fun File.relativeTo(root: File): File = runCatching { relativeTo(root) }.getOrElse { this }
 
     fun beginNotebook(root: File, path: String, title: String): File {
         val file = inside(root, path.ifBlank { "learn/notes.md" })

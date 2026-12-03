@@ -18,10 +18,12 @@ class LearnTool(private val workspace: Workspace) : Tool {
             "action=assess scores the answer and, with a session id, saves the next step. " +
             "action=save stores the route. action=load resumes it. action=due lists concepts to review. " +
             "action=notebook starts the notes. action=note adds one. action=diagram or action=map returns a block to show. " +
-            "Do not show the rationale before the learner answers."
+            "action=link adds a premise -> conclusion proposition to the project knowledge graph; action=graph returns its Mermaid map; " +
+            "action=practice returns the next gap/due concept to frame. " +
+            "Send the learner's reasoning with assess when they think out loud. Do not show the rationale before the learner answers."
     override val parameters = objectSchema(
         properties = mapOf(
-            "action" to stringProp("frame, assess, save, load, due, notebook, note, diagram, or map."),
+            "action" to stringProp("frame, assess, save, load, due, practice, notebook, note, link, graph, diagram, or map."),
             "prompt" to stringProp("The question, for frame."),
             "rationale" to stringProp("Why the answer is right. Hidden until assess."),
             "format" to stringProp("choice, free-recall, prediction, debugging, or transfer."),
@@ -46,6 +48,13 @@ class LearnTool(private val workspace: Workspace) : Tool {
             "step" to stringProp("The idea being taught now."),
             "next" to stringProp("The exact next action. Required for save and assess."),
             "concept" to stringProp("Stable name of the idea this check covers."),
+            "reasoning" to stringProp("The learner's own reasoning, uncertainties, or objection. Optional but valuable."),
+            "plan" to stringProp("Dependency plan, one step per line; keep prerequisites before the idea they support."),
+            "dependencies" to stringProp("Proposed prerequisite links, one 'idea -> prerequisite' per line."),
+            "from" to stringProp("For link: the premise or supporting idea."),
+            "to" to stringProp("For link: the conclusion this premise supports."),
+            "label" to stringProp("For link: the reasoning step between them."),
+            "claim" to stringProp("For link: a short proposition, at most 600 characters."),
             "path" to stringProp("Notebook path inside the project. Defaults to learn/notes.md."),
             "title" to stringProp("Notebook title, or a note heading."),
             "kind" to stringProp("learner, guide, prompt, response, insight, or diagram."),
@@ -68,6 +77,16 @@ class LearnTool(private val workspace: Workspace) : Tool {
         "assess" -> assess(args)
         "save" -> show(loom.save(workspace.root, state(args)))
         "load" -> load(args)
+        "practice" -> loom.practice(workspace.root)
+        "link" -> loom.link(
+            workspace.root,
+            args.stringArg("from").orEmpty(),
+            args.stringArg("to").orEmpty(),
+            args.stringArg("label").orEmpty(),
+            args.stringArg("claim").orEmpty(),
+            args.stringArg("session").orEmpty(),
+        )
+        "graph" -> loom.graph(workspace.root)
         "due" -> {
             val lines = loom.due(workspace.root)
             if (lines.isEmpty()) "Nothing is due." else lines.joinToString("\n")
@@ -82,7 +101,7 @@ class LearnTool(private val workspace: Workspace) : Tool {
         ).relative()
         "diagram" -> loom.diagram(args.stringArg("source").orEmpty(), mermaid = false, args.stringArg("label").orEmpty())
         "map" -> loom.diagram(args.stringArg("source").orEmpty(), mermaid = true, args.stringArg("label").orEmpty())
-        else -> error("action is frame, assess, save, load, due, notebook, note, diagram, or map.")
+        else -> error("action is frame, assess, save, load, due, practice, notebook, note, link, graph, diagram, or map.")
     }
 
     private fun frame(args: JsonObject): String {
@@ -116,6 +135,16 @@ class LearnTool(private val workspace: Workspace) : Tool {
             confidence = args.intArg("confidence"),
         )
         val session = args.stringArg("session").orEmpty().trim()
+        val reasoning = args.stringArg("reasoning").orEmpty().trim()
+        if (reasoning.isNotEmpty()) {
+            loom.addNote(
+                workspace.root,
+                "learn/reasoning.md",
+                "response",
+                reasoning.take(4_000),
+                "Reasoning · " + args.stringArg("concept").orEmpty().ifBlank { "check" },
+            )
+        }
         val saved = if (session.isNotEmpty()) {
             loom.record(
                 workspace.root,
@@ -158,6 +187,8 @@ class LearnTool(private val workspace: Workspace) : Tool {
         put("mode", args.stringArg("mode").orEmpty())
         put("notebookPath", args.stringArg("path").orEmpty())
         put("route", args.stringArg("route").orEmpty())
+        put("plan", args.stringArg("plan").orEmpty())
+        put("dependencies", args.stringArg("dependencies").orEmpty())
         put("secured", args.stringArg("secured").orEmpty())
         put("gaps", args.stringArg("gaps").orEmpty())
         put("currentStep", args.stringArg("step").orEmpty())

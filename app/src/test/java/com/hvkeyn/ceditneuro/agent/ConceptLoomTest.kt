@@ -102,6 +102,53 @@ class ConceptLoomTest {
     }
 
     @Test
+    fun aDependencyPlanAndItsLinksSurviveAReload() {
+        val root = Files.createTempDirectory("loom-plan").toFile()
+        try {
+            val loom = ConceptLoom()
+            loom.save(root, buildJsonObject {
+                put("sessionId", "transformer")
+                put("topic", "Attention")
+                put("goal", "Explain scaled dot-product attention")
+                put("phase", "build")
+                put("mode", "guided")
+                put("plan", "vectors\nqueries and keys\nweighted sum")
+                put("dependencies", "weighted sum -> queries and keys\nqueries and keys -> vectors")
+                put("nextStep", "Check the dot product")
+            })
+            val (loaded, _) = loom.load(root, "transformer")
+            assertTrue(loaded?.get("plan")?.toString()?.contains("weighted sum") == true)
+            assertTrue(loaded?.get("dependencies")?.toString()?.contains("queries and keys") == true)
+            loom.link(root, "queries and keys", "weighted sum", "scores become weights", "A query is matched against every key", "transformer")
+            val graph = loom.graph(root)
+            assertTrue(graph.contains("flowchart LR"))
+            assertTrue(graph.contains("queries and keys"))
+            assertTrue(graph.contains("scores become weights"))
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test
+    fun practiceStartsWithAnAdmittedGap() {
+        val root = Files.createTempDirectory("loom-practice").toFile()
+        try {
+            val loom = ConceptLoom()
+            loom.save(root, buildJsonObject {
+                put("sessionId", "docker")
+                put("topic", "Containers")
+                put("goal", "Diagnose a failed start")
+                put("phase", "build")
+                put("mode", "practice")
+                put("gaps", "port mapping")
+                put("nextStep", "Repair port mapping")
+            })
+            val target = loom.practice(root)
+            assertTrue("target=$target", target.contains("port mapping"))
+            assertTrue("target=$target", target.contains("admitted gap"))
+            assertTrue("target=$target", target.contains("without naming"))
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test
     fun theSkillHidesTheAnswer() {
         val skill = StarterSkills.skills.getValue("learn")
         assertTrue(skill.contains("Zproger/ConceptLoom (MIT)"))
@@ -109,6 +156,9 @@ class ConceptLoomTest {
         assertTrue(skill.contains("action=frame"))
         assertTrue(skill.contains("action=assess"))
         assertTrue(skill.contains("action=due"))
+        assertTrue(skill.contains("action=practice"))
+        assertTrue(skill.contains("action=link"))
+        assertTrue(skill.contains("reasoning"))
         assertFalse(SkillAudit.check(skill, "learn").blocked)
         assertTrue(buildSystemPrompt().contains("use_skill learn"))
         assertTrue("learn" in ToolGroups.groups.getValue("learn"))
