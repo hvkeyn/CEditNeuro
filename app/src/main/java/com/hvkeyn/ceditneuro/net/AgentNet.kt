@@ -14,6 +14,8 @@ import java.util.concurrent.TimeUnit
  * The agent's internet. The app already holds the install-time INTERNET permission;
  * this client is what the tools and the shell downloader share.
  */
+data class RangePage(val code: Int, val total: Long, val body: ByteArray, val contentRange: String)
+
 class AgentNet(
     private val proxy: () -> NetProxy = { NetProxy() },
 ) {
@@ -182,6 +184,40 @@ class AgentNet(
                 contentType = response.body?.contentType()?.toString().orEmpty(),
                 body = bytes,
             )
+        }
+    }
+
+    /** Fetch one byte range. The caller verifies that the server answered 206. */
+    fun range(url: String, start: Long, end: Long, timeoutSeconds: Long = 60): RangePage {
+        if (start < 0 || end < start) throw IOException("Bad byte range $start-$end.")
+        refuseHost(url)
+        try {
+            val httpUrl = parseUrl(url)
+            val request = Request.Builder()
+                .url(httpUrl)
+                .header("User-Agent", USER_AGENT)
+                .header("Range", "bytes=$start-$end")
+                .header("Accept-Encoding", "identity")
+                .build()
+            val caller = client().newBuilder()
+                .connectTimeout(minOf(15L, timeoutSeconds), TimeUnit.SECONDS)
+                .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                .callTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                .build()
+            caller.newCall(request).execute().use { response ->
+                if (response.code != 206) {
+                    throw IOException("HTTP ${response.code} for $url. The server did not answer a byte range; this archive cannot be read selectively.")
+                }
+                val header = response.header("Content-Range").orEmpty()
+                val total = header.substringAfter('/', "").trim().toLongOrNull() ?: -1L
+                val body = response.body?.bytes() ?: ByteArray(0)
+                val expected = (end - start + 1).coerceAtMost(8L * 1024L * 1024L)
+                if (body.size > expected + 64) throw IOException("Range returned ${body.size} bytes, expected $expected.")
+                return RangePage(response.code, total, body, header)
+            }
+        } catch (error: IOException) {
+            rememberHost(url, error)
+            throw error
         }
     }
 

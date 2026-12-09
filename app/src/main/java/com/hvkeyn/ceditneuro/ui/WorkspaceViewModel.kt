@@ -3709,6 +3709,11 @@ class WorkspaceViewModel(
                 refreshProjectTree(project)
             },
             TimerTool(appContext),
+            com.hvkeyn.ceditneuro.tools.RemoteZipTool(
+                ws,
+                agentNet,
+                { settingsStore.current.networkEnabled },
+            ) { path -> runCatching { ws.root.resolve(path) }; Unit },
             HttpRequestTool(ws, agentNet, { settingsStore.current.networkEnabled }) { path ->
                 if (project.epoch.get() == epochAtBuild) onAgentEditedFile(project, path)
             },

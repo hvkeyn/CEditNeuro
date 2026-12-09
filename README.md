@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.102
+## New in 0.99.103
+
+- **Remote ZIP without the archive**: `remote_zip action=inspect` reads the central directory over HTTP Range; `action=extract entry=...` downloads only that entry, inflates it, checks size and CRC-32, and writes it into the project. Tested on the phone: 2-entry archive inspected, one 32-byte entry extracted correctly. No password support, no nested ZIP, no non-Range fallback; the GPL LinkUnzip extension/helper is not installed.
 
 - **Concept Loom: measured learning**: the lesson now stores a dependency plan and prerequisite links, captures the learner's own reasoning, exposes a project knowledge graph of claims and premises (`action=link`, `action=graph`), and picks the next practice target from admitted gaps/due reviews (`action=practice`). The skill follows the measure → plan → teach → repair → practice loop; no claim is secured by one multiple-choice answer.
 

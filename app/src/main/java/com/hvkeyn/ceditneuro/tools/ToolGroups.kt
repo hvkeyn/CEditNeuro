@@ -19,6 +19,7 @@ object ToolGroups {
         "git_diff",
         "run_command",
         "zip_paths",
+        "remote_zip",
         "http_request",
         "set_timer",
         "load_tools",
