@@ -510,9 +510,11 @@ class WorkspaceViewModel(
             return
         }
         adoptDeviceProfile()
-        val live = library.roots().filter { path -> File(path).isDirectory }
-        library.replaceRoots(live)
-        _state.update { it.copy(recentProjects = live) }
+        // Keep every saved root: shared storage can be briefly unavailable at boot.
+        // Dropping it here used to erase a project from the list permanently.
+        val roots = library.roots()
+        val live = roots.filter { path -> File(path).isDirectory }
+        _state.update { it.copy(recentProjects = roots) }
         live.firstOrNull()?.let { openProject(File(it)) }
     }
 
@@ -559,7 +561,7 @@ class WorkspaceViewModel(
         activeProfileName = profile.name.ifBlank { profiles.safeName(profile.name) }
         settingsStore.replace(profile.settings.normalized())
         val live = profile.roots.filter { path -> File(path).isDirectory }
-        if (live.isNotEmpty()) library.replaceAll(live, profile.sessions)
+        if (profile.roots.isNotEmpty()) library.replaceAll(profile.roots, profile.sessions)
         _state.update { it.copy(message = "Profile $activeProfileName loaded.") }
     }
 
@@ -575,10 +577,10 @@ class WorkspaceViewModel(
         profiles.markActive(activeProfileName)
         settingsStore.replace(profile.settings.normalized())
         val live = profile.roots.filter { path -> File(path).isDirectory }
-        allowEmptyProfile = live.isEmpty()
-        library.replaceAll(live, profile.sessions)
+        allowEmptyProfile = profile.roots.isEmpty()
+        library.replaceAll(profile.roots, profile.sessions)
         _state.value = WorkspaceUiState(
-            recentProjects = live,
+            recentProjects = profile.roots,
             message = "Profile $activeProfileName loaded.",
         )
         live.firstOrNull()?.let { openProject(File(it)) }
@@ -611,12 +613,8 @@ class WorkspaceViewModel(
             return
         }
         if (!canonical.isDirectory) {
-            if (library.roots().size <= 1) allowEmptyProfile = true
-            library.forget(canonical.path)
-            projectsForRoot(canonical.path).forEach { p -> projects.remove(threadKey(canonical.path, p.threadId)) }
-            chatThreads.forget(canonical.path)
-            _state.update { it.copy(recentProjects = library.roots(), otherRuns = runStatuses(current)) }
-            showMessage("Folder is gone: ${canonical.path}")
+            _state.update { it.copy(otherRuns = runStatuses(current)) }
+            showMessage("Folder is not available right now: ${canonical.path}. It stays in the project list; check storage access and try again.")
             return
         }
         val index = chatThreads.ensureMigrated(canonical.path, library.load(canonical.path))
@@ -645,6 +643,9 @@ class WorkspaceViewModel(
             }
             projects[threadKey(canonical.path, active.id)] = created
             created
+        }
+        if (canonical.path !in library.roots()) {
+            library.save(canonical.path, snapshotSession(project))
         }
         showProject(project)
     }
@@ -4055,7 +4056,8 @@ class WorkspaceViewModel(
                 if (it.id == project.threadId) it.copy(title = project.threadTitle, icon = project.threadIcon, session = session) else it
             },
         ))
-        library.updateSession(root, session)
+        if (root in library.roots()) library.updateSession(root, session)
+        else library.save(root, session)
     }
 
     private fun threadKey(root: String, id: String): String = "$root\u0000$id"

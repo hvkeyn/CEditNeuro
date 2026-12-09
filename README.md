@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.103
+## New in 0.99.104
+
+- **Project list survives storage hiccups**: opening a new folder now writes it into the project index immediately, and startup no longer deletes saved roots just because shared storage is briefly unavailable. A missing folder stays listed and can be retried; it is removed only by the explicit Remove action.
 
 - **Remote ZIP without the archive**: `remote_zip action=inspect` reads the central directory over HTTP Range; `action=extract entry=...` downloads only that entry, inflates it, checks size and CRC-32, and writes it into the project. Tested on the phone: 2-entry archive inspected, one 32-byte entry extracted correctly. No password support, no nested ZIP, no non-Range fallback; the GPL LinkUnzip extension/helper is not installed.
 
