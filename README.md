@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.105
+## New in 0.99.106
+
+- **Performance pass**: profile backups coalesce for 5 s instead of rewriting the whole 8 MB profile every 400 ms; the old backup is read only when needed. Quick-open file scans are cached for 1.5 s, stored tool outputs are capped, and the agent caches encoded tool schemas across rounds. Startup and chat saves do less disk I/O and CPU work.
 
 - **Interactive Visual Studio**: new `visualize-interactive` skill and `visual_studio` tool write a self-contained HTML lesson with an isometric cutaway/diagram, 5–7 guided steps, sliders, readouts, Try it, Evidence, and optional browser speech. It is the phone version of Visualize's teaching loop, not its Node 24/Three.js/Kokoro CAD studio.
 

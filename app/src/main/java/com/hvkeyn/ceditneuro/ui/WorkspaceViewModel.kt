@@ -363,6 +363,8 @@ private class LiveProject(
     var lastNoticePhase: String = "",
     var unseenResult: String? = null,
     var treeGeneration: Long = 0L,
+    var quickScanAt: Long = 0L,
+    var quickFiles: List<String> = emptyList(),
     var persistJob: Job? = null,
     var ui: WorkspaceUiState,
 )
@@ -436,6 +438,9 @@ class WorkspaceViewModel(
     private var sourceText: String = ""
     private val profiles = ProfileStore(appContext)
     private var profileJob: Job? = null
+    private var profileGeneration = 0L
+    private var profileWrittenGeneration = 0L
+    private var profileWrittenAt = 0L
     private var activeProfileName = "default"
     private var allowEmptyProfile = false
 
@@ -587,16 +592,22 @@ class WorkspaceViewModel(
     }
 
     private fun scheduleProfile() {
-        profileJob?.cancel()
+        profileGeneration++
+        if (profileJob?.isActive == true) return
+        val since = System.currentTimeMillis() - profileWrittenAt
+        val wait = (PROFILE_MIN_INTERVAL_MS - since).coerceIn(800L, PROFILE_MIN_INTERVAL_MS)
         profileJob = viewModelScope.launch {
-            delay(400)
+            delay(wait)
             withContext(Dispatchers.IO) { flushProfile() }
         }
     }
 
     private fun flushProfile() {
+        val generation = profileGeneration
         val (roots, sessions) = library.snapshot()
-        val existing = profiles.read(activeProfileName)
+        // Only read the existing 8 MB backup when the roots are empty; the normal
+        // path used to decode the whole profile on every chat save.
+        val existing = if (roots.isEmpty() && !allowEmptyProfile) profiles.read(activeProfileName) else null
         val keepPrevious = roots.isEmpty() && !allowEmptyProfile &&
             existing != null && existing.roots.isNotEmpty()
         profiles.write(
@@ -605,6 +616,8 @@ class WorkspaceViewModel(
             roots = if (keepPrevious) existing.roots else roots,
             sessions = if (keepPrevious) existing.sessions else sessions,
         )
+        profileWrittenGeneration = generation
+        profileWrittenAt = System.currentTimeMillis()
     }
 
     fun openProject(root: File) {
@@ -789,7 +802,8 @@ class WorkspaceViewModel(
     private fun loadProject(canonical: File, thread: com.hvkeyn.ceditneuro.data.StoredThread): LiveProject {
         val opened = Workspace(canonical)
         val session = thread.session
-        return LiveProject(
+        val files = scanProjectFiles(opened.root)
+        val created = LiveProject(
             workspace = opened,
             threadId = thread.id,
             threadTitle = thread.title,
@@ -800,7 +814,7 @@ class WorkspaceViewModel(
             ui = WorkspaceUiState(
                 projectRoot = canonical.path,
                 rootEntries = opened.children(),
-                projectFiles = scanProjectFiles(opened.root),
+                projectFiles = files,
                 chat = session.chat.map { entry ->
                     ChatEntry(
                         id = entry.id,
@@ -819,6 +833,9 @@ class WorkspaceViewModel(
                 activeThreadIcon = thread.icon,
             ),
         )
+        created.quickFiles = files
+        created.quickScanAt = System.currentTimeMillis()
+        return created
     }
 
     private fun showThreadProject(root: String, index: com.hvkeyn.ceditneuro.data.StoredThreadIndex, thread: com.hvkeyn.ceditneuro.data.StoredThread) {
@@ -3520,7 +3537,15 @@ class WorkspaceViewModel(
             val expandedSource = if (current === project) _state.value.expandedDirs else project.ui.expandedDirs
             val expandedNow = expandedSource + parents
             val rootEntries = runCatching { ws.children() }.getOrDefault(emptyList())
-            val projectFiles = scanProjectFiles(ws.root)
+            val now = System.currentTimeMillis()
+            val projectFiles = if (now - project.quickScanAt < QUICK_SCAN_TTL_MS && project.quickFiles.isNotEmpty()) {
+                project.quickFiles
+            } else {
+                scanProjectFiles(ws.root).also {
+                    project.quickFiles = it
+                    project.quickScanAt = now
+                }
+            }
             val contents = expandedNow.associateWith { dir ->
                 runCatching { ws.children(dir) }.getOrDefault(emptyList())
             }
@@ -4026,11 +4051,16 @@ class WorkspaceViewModel(
                 StoredChat(
                     id = entry.id,
                     role = entry.role.name,
-                    text = entry.text,
+                    text = entry.text.take(MAX_STORED_CHAT_TEXT),
                     toolName = entry.toolName,
                 )
             },
-            conversation = ToolTranscript.trim(project.conversation.toList(), MAX_STORED_CONVERSATION),
+            conversation = ToolTranscript.trim(project.conversation.toList(), MAX_STORED_CONVERSATION).map { message ->
+                val text = message.content
+                if (message.role == "tool" && text != null && text.length > MAX_STORED_TOOL_CHARS) {
+                    message.copy(content = text.take(MAX_STORED_TOOL_CHARS) + "\n[older tool output trimmed for storage]")
+                } else message
+            },
             shell = shown.shellLines.filterNot { it.running }.takeLast(MAX_STORED_SHELL).map { line ->
                 StoredShell(id = line.id, command = line.command, output = line.output)
             },
@@ -4217,6 +4247,7 @@ class WorkspaceViewModel(
             project.persistJob?.cancel()
             persistNow(project)
         }
+        runCatching { flushProfile() }
         super.onCleared()
     }
 
@@ -4247,6 +4278,10 @@ class WorkspaceViewModel(
 
 
 private const val MAX_QUICK_FILES = 2_000
+private const val QUICK_SCAN_TTL_MS = 1_500L
+private const val PROFILE_MIN_INTERVAL_MS = 5_000L
+private const val MAX_STORED_TOOL_CHARS = 12_000
+private const val MAX_STORED_CHAT_TEXT = 24_000
 
 private val QUICK_OPEN_BINARY = setOf(
     "ttf", "otf", "woff", "woff2", "wav", "mp3", "ogg", "m4a", "flac",

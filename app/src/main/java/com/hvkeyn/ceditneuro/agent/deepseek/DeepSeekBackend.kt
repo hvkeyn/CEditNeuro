@@ -73,7 +73,11 @@ class DeepSeekBackend(
         }
 
         val sentTools = tools.takeIf { it.isNotEmpty() && model.supportsTools }.orEmpty()
-        val toolChars = sentTools.sumOf { it.name.length + it.description.length + it.parameters.toString().length + 40 }
+        // Schemas are static for the lifetime of this process. Building their JSON
+        // on every round is pure CPU and allocates a large object graph; cache one
+        // encoded tool per name instead.
+        val toolJson = sentTools.associate { tool -> tool.name to toolJson(tool) }
+        val toolChars = sentTools.sumOf { tool -> toolJson.getValue(tool.name).toString().length + 40 }
         val safeMessages = ContextBudget.fit(
             ToolTranscript.seal(messages),
             contextTokens = model.maxContextTokens,
@@ -117,16 +121,7 @@ class DeepSeekBackend(
             }
             if (sentTools.isNotEmpty()) {
                 put("tools", buildJsonArray {
-                    sentTools.forEach { tool ->
-                        add(buildJsonObject {
-                            put("type", "function")
-                            putJsonObject("function") {
-                                put("name", tool.name)
-                                put("description", tool.description)
-                                put("parameters", tool.parameters)
-                            }
-                        })
-                    }
+                    sentTools.forEach { tool -> add(toolJson.getValue(tool.name)) }
                 })
             }
         }
@@ -210,7 +205,20 @@ class DeepSeekBackend(
         }
     }.flowOn(Dispatchers.IO)
 
+    private fun toolJson(tool: Tool): JsonObject =
+        TOOL_JSON_CACHE.computeIfAbsent(tool.name) {
+            buildJsonObject {
+                put("type", "function")
+                putJsonObject("function") {
+                    put("name", tool.name)
+                    put("description", tool.description)
+                    put("parameters", tool.parameters)
+                }
+            }
+        }
+
     companion object {
+        private val TOOL_JSON_CACHE = java.util.concurrent.ConcurrentHashMap<String, JsonObject>()
         private const val SSE_DATA_PREFIX = "data:"
         private const val SSE_DONE = "[DONE]"
 
