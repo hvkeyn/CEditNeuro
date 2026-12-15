@@ -39,6 +39,7 @@ object ToolGroups {
         "ascii_art",
         "visual_card",
         "archify",
+        "visual_studio",
         "list_models",
         "team",
     )

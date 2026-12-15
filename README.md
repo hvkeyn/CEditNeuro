@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.104
+## New in 0.99.105
+
+- **Interactive Visual Studio**: new `visualize-interactive` skill and `visual_studio` tool write a self-contained HTML lesson with an isometric cutaway/diagram, 5–7 guided steps, sliders, readouts, Try it, Evidence, and optional browser speech. It is the phone version of Visualize's teaching loop, not its Node 24/Three.js/Kokoro CAD studio.
 
 - **Project list survives storage hiccups**: opening a new folder now writes it into the project index immediately, and startup no longer deletes saved roots just because shared storage is briefly unavailable. A missing folder stays listed and can be retried; it is removed only by the explicit Remove action.
 

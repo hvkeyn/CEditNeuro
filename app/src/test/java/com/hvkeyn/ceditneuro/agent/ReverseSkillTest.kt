@@ -28,6 +28,14 @@ class ReverseSkillTest {
     }
 
     @Test
+    fun visualizeInteractiveKeepsTheLessonLoopButNotTheDesktopStudio() {
+        val text = StarterSkills.skills.getValue("visualize-interactive")
+        listOf("visual_studio", "Three.js", "Kokoro", "isometric", "evidence", "try")
+            .forEach { assertTrue("visualize-interactive lacks $it", text.contains(it, ignoreCase = true)) }
+        assertTrue(text.length <= 12_000)
+    }
+
+    @Test
     fun archifyWritesTypedIrWithoutClaimingNodeValidation() {
         val text = StarterSkills.skills.getValue("archify")
         listOf("typed JSON IR", "upstream", "Node", "architecture", "sequence", "interactive")

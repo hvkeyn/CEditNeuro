@@ -1065,6 +1065,64 @@ object StarterSkills {
 
             Do not claim a clone or an AI film exists unless a render or generator actually produced it.
         """.trimIndent() + "\n",
+        "visualize-interactive" to """
+            # Visualize Interactive: show how it works
+
+            Use this when the user asks to **see how something works**, explore a what-if, follow a process step by step, or get an interactive 3D-style cutaway with voice. It is the interactive sibling of `visualize` (static SVG) and `visual-explainer` (reading page).
+
+            Adapted in spirit from [Aaryan1524/Visualize](https://github.com/Aaryan1524/Visualize) (MIT). Upstream is a Node 24 + Three.js + Chrome + Kokoro desktop studio. **None of that is installed on this phone.** The local `visual_studio` tool writes one self-contained HTML with an isometric SVG cutaway or a diagram, a step player, sliders, readouts, a try-it question, an evidence drawer, and optional browser speech. It is not a CAD engine and has no orbit camera or downloaded Kokoro voice.
+
+            ## Choose the engine
+
+            | Topic | engine | Shapes |
+            |---|---|---|
+            | Machine, engine, organ, device, physical process | spatial | boxes/cylinders/beams with depth; a cutaway |
+            | Algorithm, protocol, ML system, data flow, concept | diagram | flat boxes, arrows, flows |
+            | Math / changing quantity | diagram + controls + readouts | one labeled model, a slider changes a number |
+
+            Start with **what changes when the user moves a slider**. The first useful adjustment must change a visible readout or part. No title-only opening screen.
+
+            ## Spec for visual_studio
+
+            ```json
+            {"engine":"spatial","title":"How a jet engine works","subtitle":"Air in, thrust out",
+             "parts":[
+               {"id":"fan","label":"Fan","kind":"box","x":70,"y":190,"w":140,"h":160,"color":"#8fa3bf","detail":"Pulls air into the engine."},
+               {"id":"core","label":"Core","kind":"cylinder","x":330,"y":190,"w":260,"h":140,"color":"#c58f67","detail":"Compresses and burns air."},
+               {"id":"nozzle","label":"Nozzle","kind":"box","x":700,"y":210,"w":150,"h":100,"color":"#9c7c5d","detail":"Accelerates hot gas."}],
+             "flows":[{"from":"fan","to":"core","label":"air"},{"from":"core","to":"nozzle","label":"hot gas"}],
+             "controls":[{"id":"bypass","label":"Bypass ratio","min":1,"max":10,"value":5,"step":0.1,"unit":":1"}],
+             "readouts":[{"label":"Bypass flow","control":"bypass","base":0,"rate":10,"unit":"%"}],
+             "steps":[
+               {"title":"Air enters","caption":"The fan pulls air into two paths.","focus":["fan"]},
+               {"title":"Two paths","caption":"Most air bypasses the core; the rest is compressed, burned and accelerated.","focus":["fan","core"]},
+               {"title":"Thrust","caption":"The nozzle speeds up the hot core flow.","focus":["core","nozzle"],"set":{"bypass":7}}],
+             "quiz":{"question":"If bypass ratio rises, what happens to most of the air?","options":["More bypasses the core","All enters the core"],"answer":0,"why":"A higher bypass ratio sends more air around the core."},
+             "evidence":["Illustrative layout, not a manufacturing drawing.","Claims use the numbers supplied by the user."]}
+            }
+            ```
+
+            Kinds: `box`, `cylinder`, `circle`, `beam`. Keep **3–8 main parts** and **5–7 steps**; put detail in `detail`, not on the canvas. Steps focus two parts at most. `set` may change a control when the step opens. Readouts are `base + rate × control`, not invented physics.
+
+            ## Ground the claims
+
+            1. If the user asks about a real machine or a live system, verify the key numbers and layout from project files or a public source; say what is illustrative.
+            2. A slider must correspond to a real quantity, or be labeled illustrative. Do not present a made-up formula as physics.
+            3. Use one question in `quiz`; its answer is an index into `options` (0-based). The `why` explains, never shames.
+            4. Evidence lists sources, assumptions and limits. A phone lesson is a code model, not a validated CAD simulation.
+
+            ## Build, view, voice
+
+            1. `visual_studio spec=<json>` writes `visual/<slug>.html`.
+            2. In the reply include the returned SVG preview and the real path. Open the page with `open_file path=visual/<slug>.html`.
+            3. Test both modes: sliders change readouts; Next/Prev/Play reaches the last step; Try it accepts the right answer. Use the browser preview, not a still image, for interaction.
+            4. `Read aloud` uses the browser's Web Speech when available. If it is unavailable, say so; do not claim an embedded Kokoro voice or an audio file. If the user needs a real MP4 voiceover, use `voiceover` and the video tools as a separate step.
+            5. No CSS/JS/HTML in labels; no external CDN, image, font, Node, Three.js or Kokoro download.
+
+            ## Honesty
+
+            The upstream skill is a desktop 3D studio with sculpted meshes, PBR materials, orbit camera, GPU shaders and offline neural voice. This phone page keeps the **interaction grammar**: a model, controls, a result, guided steps, evidence and a try-it question. It is an isometric SVG cutaway, not a true 3D engine.
+        """.trimIndent() + "\n",
         "reanimate" to """
             # Reanimate: motion from a reference
 

@@ -2,7 +2,7 @@
 
 A complete snapshot of every skill available in CEditNeuro **0.99.31 (versionCode 147)**, taken on **2026-10-22**, updated **2026-10-24**, from the phone's app-scope folder and the built-in source.
 
-**51 skills:** 49 starter skills, 1 built-in (`research`), 1 user skill (`photo-ocr`). All are app scope on this phone; no project-scope skill was present in the checked projects.
+**52 skills:** 50 starter skills, 1 built-in (`research`), 1 user skill (`photo-ocr`). All are app scope on this phone; no project-scope skill was present in the checked projects.
 
 This file is a catalog and a porting guide. The app does not load `SKILLS.md`; it loads the `.md` files in the two skill folders described below. The JSON at the end is the same inventory in a machine-readable form.
 
@@ -240,6 +240,7 @@ Alphabetical. `Origin`: **starter** = written by `StarterSkills`; **builtin** = 
 | 49 | [reelmimic](#reelmimic) | starter | a reference video must become a new 2D animation in its style | video | 3,491 |
 | 50 | [archify](#archify) | starter | a multi-node system diagram should be explored | visual | 2,417 |
 | 51 | [paper-explainer](#paper-explainer) | starter | a paper or scientific topic should become a teaching video | video | 3,653 |
+| 52 | [visualize-interactive](#visualize-interactive) | starter | show how something works with controls, steps, evidence and voice | visual | 4,688 |
 
 ## Every skill
 
@@ -436,6 +437,18 @@ Alphabetical. `Origin`: **starter** = written by `StarterSkills`; **builtin** = 
 **Tools:** `health_log`, `health_panel`, `health_trend`, `health_index` (group `health`).
 
 **Shape:** read only the named file; save each printed value with its unit and range; `health_panel`; a value outside the sheet's range is reported as such and a doctor is suggested; no disease name from a number; quote a scan impression only as written; the record stays in the project; turn off when done.
+
+### visualize-interactive
+
+**Scope:** app · **Origin:** starter · **File:** `visualize-interactive.md` · **Size:** 4,688 chars
+
+**Trigger:** show how something works interactively: controls, cutaway/diagram, steps, readouts, voice.
+
+**Use:** `use_skill name=visualize-interactive scope=app`
+
+**Shape:** local isometric SVG + JS `visual_studio` page with steps, controls, readouts, Try it, Evidence and browser speech. Not the upstream Node 24 / Three.js / Kokoro CAD studio; no 3D orbit or GPU shaders.
+
+**Group(s):** visual · **Tool(s):** `visual_studio`, `open_file`, `read_file`, `write_file`, `visual_card`
 
 ### paper-explainer
 
@@ -860,7 +873,8 @@ The JSON below is the same inventory. `origin` is `starter`, `builtin`, or `user
     {"name": "video-download", "scope": "app", "origin": "starter", "trigger": "a film, clip, stream, or video page must be saved", "groups": ["video"], "tools": ["download_video"], "chars": 1615, "file": "video-download.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "video-notes", "scope": "app", "origin": "starter", "trigger": "the point of a YouTube or RuTube or Yandex or Dzen video", "groups": ["study"], "tools": ["video_brief", "calculate"], "chars": 1679, "file": "video-notes.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "visual-explainer", "scope": "app", "origin": "starter", "trigger": "a system, diff, plan, or concept needs a designed explanation", "groups": [], "tools": ["write_file", "read_file", "edit_file", "open_file", "layout", "visual_card"], "chars": 7448, "file": "visual-explainer.md", "source": "ResearchSkill.kt#StarterSkills"},
-    {"name": "visualize", "scope": "app", "origin": "starter", "trigger": "a picture, process, architecture, or schema must be drawn in chat", "groups": [], "tools": ["ascii_art", "visual_card", "write_file", "read_file", "open_file", "run_command", "render_video"], "chars": 10907, "file": "visualize.md", "source": "ResearchSkill.kt#StarterSkills"},
+    {"name": "visualize-interactive", "scope": "app", "origin": "starter", "trigger": "show how something works interactively with controls, steps, evidence and voice", "groups": ["visual"], "tools": ["visual_studio", "open_file", "read_file", "write_file", "visual_card"], "chars": 4688, "file": "visualize-interactive.md", "source": "ResearchSkill.kt#StarterSkills"},
+{"name": "visualize", "scope": "app", "origin": "starter", "trigger": "a picture, process, architecture, or schema must be drawn in chat", "groups": [], "tools": ["ascii_art", "visual_card", "write_file", "read_file", "open_file", "run_command", "render_video"], "chars": 10907, "file": "visualize.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "web-reach", "scope": "app", "origin": "starter", "trigger": "read a link, page, article, repo, thread, or feed", "groups": ["study"], "tools": ["http_request", "web_search", "video_brief"], "requires_skills": ["video-notes"], "chars": 3454, "file": "web-reach.md", "source": "ResearchSkill.kt#StarterSkills"},
     {"name": "web-to-app", "scope": "app", "origin": "starter", "trigger": "a website or HTML file must become an Android app", "groups": ["device"], "tools": ["web_to_app", "install_apk"], "chars": 793, "file": "web-to-app.md", "source": "ResearchSkill.kt#StarterSkills"}
   ]
