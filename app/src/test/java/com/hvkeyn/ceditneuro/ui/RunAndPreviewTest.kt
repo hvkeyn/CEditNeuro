@@ -46,6 +46,7 @@ class RunAndPreviewTest {
         val page = fitDocument("<html><head></head><body><p>one</p></body></html>")
         assertTrue(page.contains("id=\"cedit-fit\""))
         assertTrue(page.contains("height:auto"))
+        assertTrue(page.contains("text-size-adjust:100%"))
         assertEquals(page, fitDocument(page))
     }
 

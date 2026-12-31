@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +19,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -48,8 +59,11 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import android.webkit.WebView
 import com.hvkeyn.ceditneuro.reader.BookText
+import com.hvkeyn.ceditneuro.ui.WebPictureStage
 import com.hvkeyn.ceditneuro.ui.editor.ExpandableMarkup
+import com.hvkeyn.ceditneuro.ui.editor.MarkupPreview
 import com.hvkeyn.ceditneuro.ui.editor.svgAspect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -200,32 +214,129 @@ private fun HtmlDrawing(markup: String) {
     }
     val fixedPx = fixedDp?.let { with(density) { it.dp.roundToPx() } }
     var heightPx by remember(markup) { mutableIntStateOf(fixedPx ?: 0) }
-    var grows by remember(markup) { mutableIntStateOf(0) }
+    var fittedWidth by remember(markup) { mutableIntStateOf(0) }
+    var wide by remember(markup) { mutableStateOf(false) }
+    var web by remember(markup) { mutableStateOf<WebView?>(null) }
+    var zoomed by remember(markup) { mutableStateOf<WebView?>(null) }
+    var open by remember(markup) { mutableStateOf(false) }
     val height = with(density) {
         if (heightPx <= 0) 96.dp else heightPx.toDp().coerceIn(80.dp, 4800.dp)
     }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(RoundedCornerShape(8.dp)),
-    ) {
-        ExpandableMarkup(
-            kind = "html",
-            text = markup,
-            baseDir = null,
-            onContentHeight = { contentPx, viewPx ->
-                if (fixedDp != null) return@ExpandableMarkup
-                if (grows >= 6 || contentPx <= 0) return@ExpandableMarkup
-                val next = (contentPx + 16).coerceAtMost(with(density) { 4800.dp.roundToPx() })
-                val clipped = contentPx > viewPx + 8
-                if (!clipped && next >= heightPx) return@ExpandableMarkup
-                if (kotlin.math.abs(next - heightPx) <= 8) return@ExpandableMarkup
-                heightPx = next
-                grows++
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (wide) {
+                Text(
+                    text = "Wide table",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+                IconButton(
+                    onClick = { web?.let { it.scrollBy(-(it.width * 0.6f).toInt().coerceAtLeast(1), 0) } },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        Icons.Default.KeyboardArrowLeft,
+                        contentDescription = "Scroll table left",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(
+                    onClick = { web?.let { it.scrollBy((it.width * 0.6f).toInt().coerceAtLeast(1), 0) } },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        Icons.Default.KeyboardArrowRight,
+                        contentDescription = "Scroll table right",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = { open = true },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.height(36.dp),
+            ) {
+                Icon(Icons.Default.ZoomIn, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Zoom", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .clip(RoundedCornerShape(8.dp)),
+        ) {
+            MarkupPreview(
+                kind = "html",
+                text = markup,
+                baseDir = null,
+                modifier = Modifier.fillMaxSize(),
+                onTap = { open = true },
+                allowZoom = false,
+                onContentHeight = { contentPx, _, widthPx ->
+                    // WebView reports a document height that itself grows with the view
+                    // height (font autosizing), so re-measuring after a resize spirals
+                    // into a huge white gap. The first measurement at a small probe
+                    // height is accurate: fit once per width and keep that height.
+                    if (fixedDp != null || contentPx <= 0 || widthPx <= 0) return@MarkupPreview
+                    if (widthPx == fittedWidth) return@MarkupPreview
+                    fittedWidth = widthPx
+                    heightPx = (contentPx + 16).coerceAtMost(with(density) { 4800.dp.roundToPx() })
+                },
+                onView = { web = it },
+                onHorizontalOverflow = { wide = it },
+            )
+        }
+    }
+    if (open) {
+        WebPictureStage(onClose = { open = false }) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    MarkupPreview(
+                        kind = "html",
+                        text = markup,
+                        baseDir = null,
+                        modifier = Modifier.fillMaxSize(),
+                        allowZoom = true,
+                        onView = { zoomed = it },
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF1B1B1B))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Pinch to zoom, drag to pan",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.78f),
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(onClick = { zoomed?.let { it.scrollBy(-(it.width * 0.6f).toInt().coerceAtLeast(1), 0) } }) {
+                        Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Pan left", tint = Color.White)
+                    }
+                    IconButton(onClick = { zoomed?.let { it.scrollBy((it.width * 0.6f).toInt().coerceAtLeast(1), 0) } }) {
+                        Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Pan right", tint = Color.White)
+                    }
+                    IconButton(onClick = { zoomed?.zoomOut() }) {
+                        Icon(Icons.Default.ZoomOut, contentDescription = "Zoom out", tint = Color.White)
+                    }
+                    IconButton(onClick = { zoomed?.zoomIn() }) {
+                        Icon(Icons.Default.ZoomIn, contentDescription = "Zoom in", tint = Color.White)
+                    }
+                }
+            }
+        }
     }
 }
 

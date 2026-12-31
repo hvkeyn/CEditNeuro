@@ -18,8 +18,8 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
         }
-        versionCode = 225
-        versionName = "0.99.109"
+        versionCode = 226
+        versionName = "0.99.110"
     }
 
     buildTypes {
@@ -220,4 +220,3 @@ fun pageAlignApk(apk: File) {
         )
     }
 }
-

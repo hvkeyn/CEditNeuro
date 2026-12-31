@@ -69,7 +69,8 @@ internal fun svgAspect(markup: String): Float {
  */
 internal fun fitDocument(text: String): String {
     val style = "<style id=\"cedit-fit\">html,body{height:auto!important;min-height:0!important;" +
-        "overflow:visible!important;margin:0}</style>"
+        "overflow:visible!important;margin:0;-webkit-text-size-adjust:100%!important;" +
+        "text-size-adjust:100%!important}</style>"
     if (text.contains("id=\"cedit-fit\"") || text.contains("id='cedit-fit'")) return text
     val head = Regex("""(?i)<head[^>]*>""")
     return if (head.containsMatchIn(text)) head.replace(text, "$0$style") else style + text
@@ -164,7 +165,6 @@ fun ExpandableMarkup(
     modifier: Modifier = Modifier,
     onZone: ((Float) -> Unit)? = null,
     onFlip: ((Int) -> Unit)? = null,
-    onContentHeight: ((Int, Int) -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     MarkupPreview(
@@ -176,7 +176,6 @@ fun ExpandableMarkup(
         allowZoom = false,
         onZone = onZone,
         onFlip = onFlip,
-        onContentHeight = onContentHeight,
     )
     if (open) {
         com.hvkeyn.ceditneuro.ui.WebPictureStage(onClose = { open = false }) {
@@ -196,12 +195,17 @@ fun MarkupPreview(
     allowZoom: Boolean = false,
     onZone: ((Float) -> Unit)? = null,
     onFlip: ((Int) -> Unit)? = null,
-    onContentHeight: ((Int, Int) -> Unit)? = null,
+    onContentHeight: ((contentPx: Int, viewPx: Int, widthPx: Int) -> Unit)? = null,
+    onView: ((WebView) -> Unit)? = null,
+    onHorizontalOverflow: ((Boolean) -> Unit)? = null,
 ) {
     val page = remember(kind, text, onContentHeight != null) {
         val body = previewPage(kind, text)
         if (onContentHeight != null && kind != "svg") fitDocument(body) else body
     }
+    // An HTML card measured inside chat is a passive preview: the chat list keeps
+    // vertical scroll gestures over it. Read it with the toolbar above the card.
+    val passiveCard = kind == "html" && onContentHeight != null
     AndroidView(
         modifier = modifier.fillMaxSize(),
         factory = { context ->
@@ -213,9 +217,11 @@ fun MarkupPreview(
                 settings.useWideViewPort = true
                 settings.loadWithOverviewMode = false
                 isNestedScrollingEnabled = false
-        isVerticalScrollBarEnabled = false
-        overScrollMode = android.view.View.OVER_SCROLL_NEVER
-        setBackgroundColor(android.graphics.Color.WHITE)
+                isVerticalScrollBarEnabled = false
+                overScrollMode = android.view.View.OVER_SCROLL_NEVER
+                setBackgroundColor(android.graphics.Color.WHITE)
+                isEnabled = !passiveCard
+                if (onView != null) post { onView.invoke(this) }
             }
         },
         update = { view ->
@@ -223,6 +229,7 @@ fun MarkupPreview(
             view.onZone = onZone
             view.onFlip = onFlip
             view.onContentHeight = onContentHeight
+            view.onHorizontalOverflow = onHorizontalOverflow
             view.zoomEnabled = allowZoom
             val animate = kind != "svg" && text.contains("data-composition-id")
             view.settings.javaScriptEnabled = animate
@@ -250,14 +257,20 @@ private class PreviewWeb(context: Context) : WebView(context) {
     var onTap: (() -> Unit)? = null
     var onZone: ((Float) -> Unit)? = null
     var onFlip: ((Int) -> Unit)? = null
-    var onContentHeight: ((Int, Int) -> Unit)? = null
+    var onContentHeight: ((contentPx: Int, viewPx: Int, widthPx: Int) -> Unit)? = null
+    var onHorizontalOverflow: ((Boolean) -> Unit)? = null
 
     fun publishFit() {
+        if (width > 0 && height > 0) {
+            // A wide layout table keeps a horizontal range inside the card. The chat
+            // row uses this to show its pan arrows; zoom stays available either way.
+            onHorizontalOverflow?.invoke(canScrollHorizontally(1) || canScrollHorizontally(-1))
+        }
         val report = onContentHeight ?: return
         val css = contentHeight
         if (css <= 0 || height <= 0) return
         val px = (css * scale).toInt()
-        if (px > 0) report(px, height)
+        if (px > 0) report(px, height, width)
     }
     var zoomEnabled: Boolean = false
         set(value) {

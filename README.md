@@ -26,7 +26,10 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.109
+## New in 0.99.110
+
+- **Wide HTML tables in chat**: in-chat layout cards now show a `Wide table` toolbar above the preview with `‹ ›` horizontal pan buttons and `Zoom`. Zoom opens the table full screen with `−/+`, drag-to-pan and pinch, so the right-hand columns and their values are readable. The embedded preview is passive, so vertical swipes scroll the chat instead of being swallowed by the table.
+- **No phantom gap under an HTML card**: the card height is measured once per width. WebView font autosizing used to inflate the height after the first resize and leave several screens of blank white below the content.
 
 - **Pixel pet alignment fixed**: Perklings sprites now use top-left 16×16 coordinates for the body, eyes, blush, feet, tail, tentacles, antenna, rotor and prompt; before they inherited the old centered-canvas offsets and drew outside the pet card / over the skill row. Verified on the phone with Лама.
 
