@@ -12,6 +12,8 @@ class CompanionSpriteSheetTest {
         assertEquals(1, CompanionSpriteSheet.rowFor(CompanionMood.SLEEPING))
         assertEquals(3, CompanionSpriteSheet.rowFor(CompanionMood.WORKING))
         assertEquals(7, CompanionSpriteSheet.rowFor(CompanionMood.OFFLINE))
+        assertEquals(2, CompanionSpriteSheet.rowFor(CompanionMood.WAITING))
+        assertEquals(6, CompanionSpriteSheet.rowFor(CompanionMood.STUCK))
     }
 
     @Test

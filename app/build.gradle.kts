@@ -18,8 +18,8 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
         }
-        versionCode = 222
-        versionName = "0.99.106"
+        versionCode = 223
+        versionName = "0.99.107"
     }
 
     buildTypes {

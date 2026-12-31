@@ -60,6 +60,22 @@ class CompanionStateTest {
     }
 
     @Test
+    fun waitingStuckAndQuietAreVisibleStates() {
+        assertEquals(
+            CompanionMood.WAITING,
+            companionStatus(true, true, false, null, AgentActivity("Thinking", "", "", 1), null, waiting = true).mood,
+        )
+        assertEquals(
+            CompanionMood.STUCK,
+            companionStatus(true, true, false, null, AgentActivity("Thinking", "", "", 1), null, stuck = true).mood,
+        )
+        assertEquals(
+            CompanionMood.SLEEPING,
+            companionStatus(true, true, false, null, AgentActivity("Thinking", "", "", 1), null, dnd = true).mood,
+        )
+    }
+
+    @Test
     fun idleGesturesAreBounded() {
         val actions = (0L..10_000L step 1000L).map { idleAction(it) }.toSet()
         assertTrue(actions.isNotEmpty())

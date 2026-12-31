@@ -11,6 +11,8 @@ enum class CompanionMood {
     TEAM,
     HAPPY,
     WORRIED,
+    WAITING,
+    STUCK,
 }
 
 data class CompanionStatus(
@@ -31,11 +33,23 @@ fun companionStatus(
     team: TeamUi?,
     activity: AgentActivity?,
     lastEntry: ChatEntry?,
+    waiting: Boolean = false,
+    stuck: Boolean = false,
+    dnd: Boolean = false,
 ): CompanionStatus {
     val working = team?.agents?.count { it.status == "working" } ?: 0
     val teamTotal = team?.agents?.size ?: 0
     if (!online) {
         return CompanionStatus(CompanionMood.OFFLINE, "offline", "No network. Nib is watching the cable.", 0)
+    }
+    if (dnd) {
+        return CompanionStatus(CompanionMood.SLEEPING, "do not disturb", "Nib is keeping quiet for a while.", 0)
+    }
+    if (waiting) {
+        return CompanionStatus(CompanionMood.WAITING, "waiting for you", "A decision or a permission is waiting. Nib is holding the prompt.", 0)
+    }
+    if (agentRunning && stuck) {
+        return CompanionStatus(CompanionMood.STUCK, "stuck?", "This step has been running for 15 minutes. Nib is watching the same line.", 1)
     }
     if (team != null && team.active && teamTotal > 0) {
         return CompanionStatus(

@@ -16,6 +16,9 @@ object CompanionSpriteSheet {
         CompanionMood.HAPPY -> 5
         CompanionMood.WORRIED -> 6
         CompanionMood.OFFLINE -> 7
+        // Older 8-row sheets keep working: waiting uses the think row and stuck the worry row.
+        CompanionMood.WAITING -> 2
+        CompanionMood.STUCK -> 6
     }
 
     fun frameFor(now: Long): Int = ((now / FRAME_MS) % FRAMES).toInt()

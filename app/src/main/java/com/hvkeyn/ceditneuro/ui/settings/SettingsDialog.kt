@@ -68,6 +68,7 @@ import com.hvkeyn.ceditneuro.data.RemoteServer
 import com.hvkeyn.ceditneuro.net.ProviderBalance
 import com.hvkeyn.ceditneuro.access.MobileAccessibilityService
 import com.hvkeyn.ceditneuro.ui.CompanionMood
+import com.hvkeyn.ceditneuro.ui.CompanionProgressStore
 import com.hvkeyn.ceditneuro.ui.CompanionRoster
 import com.hvkeyn.ceditneuro.ui.chat.CompanionAvatar
 import com.hvkeyn.ceditneuro.ui.theme.NeuroSelected
@@ -325,7 +326,8 @@ fun SettingsDialog(
                         summary = if (!draft.companionEnabled) "Off" else when {
                             draft.companionSprite == "sample" -> "Pixel"
                             draft.companionSprite.isNotBlank() -> "Custom sprite"
-                            else -> CompanionRoster.byId(draft.companionCharacter)?.name ?: "Auto"
+                            else -> (CompanionRoster.byId(draft.companionCharacter)?.name ?: "Auto") +
+                                " · Lv ${CompanionProgressStore.peek(settingsContext).level()}"
                         },
                         expanded = openSection == "companion",
                         onToggle = { openSection = if (openSection == "companion") "" else "companion" },
@@ -424,6 +426,12 @@ fun SettingsDialog(
                                 selectedCharacter != null -> "${selectedCharacter.name} — ${selectedCharacter.tagline}"
                                 else -> "Auto follows the project and current work focus."
                             },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        val petProgress = remember { CompanionProgressStore.peek(settingsContext) }
+                        Text(
+                            text = "Pet level ${petProgress.level()} · ${petProgress.completed} completed runs · ${petProgress.achievements.size} achievements. Tap the pet above the composer for the day card and quiet mode.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

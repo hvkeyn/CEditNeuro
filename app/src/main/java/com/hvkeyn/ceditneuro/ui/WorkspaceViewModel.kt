@@ -2503,6 +2503,13 @@ class WorkspaceViewModel(
             val outcome = project.runOutcome
             val activity = project.ui.agentActivity
             val started = activity?.startedAt ?: System.currentTimeMillis()
+            val usedTeam = !project.ui.team?.agents.isNullOrEmpty()
+            com.hvkeyn.ceditneuro.ui.CompanionProgressStore.recordRun(
+                appContext,
+                success = outcome == null,
+                durationMs = (System.currentTimeMillis() - started).coerceAtLeast(0L),
+                usedTeam = usedTeam,
+            )
             val summary = text.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(160)
             if (current !== project) {
                 project.unseenResult = outcome ?: summary?.take(80) ?: "+ Done"

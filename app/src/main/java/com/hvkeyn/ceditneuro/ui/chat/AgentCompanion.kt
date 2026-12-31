@@ -3,6 +3,7 @@ package com.hvkeyn.ceditneuro.ui.chat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -14,12 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,8 +47,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.hvkeyn.ceditneuro.data.AgentSettings
+import com.hvkeyn.ceditneuro.ui.CompanionAchievements
 import com.hvkeyn.ceditneuro.ui.CompanionCharacter
 import com.hvkeyn.ceditneuro.ui.CompanionMood
+import com.hvkeyn.ceditneuro.ui.CompanionProgress
+import com.hvkeyn.ceditneuro.ui.CompanionProgressStore
+import com.hvkeyn.ceditneuro.ui.TeamLooks
 import com.hvkeyn.ceditneuro.ui.CompanionRoster
 import com.hvkeyn.ceditneuro.ui.CompanionSpriteSheet
 import com.hvkeyn.ceditneuro.ui.WorkspaceUiState
@@ -71,6 +80,15 @@ fun AgentCompanion(state: WorkspaceUiState, settings: AgentSettings, compact: Bo
             ?.let { file -> android.graphics.BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() }
     }
     val context = LocalContext.current
+    var progress by remember { mutableStateOf(CompanionProgressStore.peek(context)) }
+    var showSheet by remember { mutableStateOf(false) }
+    var phaseSince by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        CompanionProgressStore.changes.collect { progress = it }
+    }
+    LaunchedEffect(state.agentActivity?.phase) {
+        phaseSince = System.currentTimeMillis()
+    }
     val spriteSheet = remember(settings.companionSprite, context) {
         val bitmap = when (settings.companionSprite) {
             "sample" -> runCatching {
@@ -109,6 +127,9 @@ fun AgentCompanion(state: WorkspaceUiState, settings: AgentSettings, compact: Bo
         team = state.team,
         activity = state.agentActivity,
         lastEntry = state.chat.lastOrNull(),
+        waiting = state.execPrompt != null || state.hostPrompt != null,
+        stuck = state.agentRunning && now - phaseSince > 15 * 60 * 1000L,
+        dnd = progress.dnd(now),
     )
     val seed = remember(state.projectRoot) { Random.nextLong() }
     val gesture = if (mood.mood == CompanionMood.IDLE || mood.mood == CompanionMood.SLEEPING) {
@@ -132,6 +153,7 @@ fun AgentCompanion(state: WorkspaceUiState, settings: AgentSettings, compact: Bo
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { showSheet = true }
             .padding(horizontal = 8.dp, vertical = 3.dp)
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(10.dp))
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
@@ -199,6 +221,13 @@ fun AgentCompanion(state: WorkspaceUiState, settings: AgentSettings, compact: Bo
                     style = MaterialTheme.typography.labelMedium,
                     color = moodColor(mood.mood),
                 )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    "Lv ${progress.level()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (mood.load > 0) {
                     Spacer(Modifier.width(7.dp))
                     Text(
@@ -215,7 +244,72 @@ fun AgentCompanion(state: WorkspaceUiState, settings: AgentSettings, compact: Bo
                 maxLines = if (compact) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (progress.levelNeed() > 0 && progress.level() < 100) {
+                LinearProgressIndicator(
+                    progress = { progress.levelProgress().toFloat() / progress.levelNeed().coerceAtLeast(1) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
+                    color = Color(character.accent),
+                )
+            }
+            val helpers = state.team?.agents.orEmpty().take(4)
+            if (helpers.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.padding(top = 3.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    helpers.forEach { helper ->
+                        val pet = TeamLooks.forRole(helper.role) ?: character
+                        CompanionAvatar(
+                            character = pet,
+                            mood = TeamLooks.mood(helper.status),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
         }
+    }
+    if (showSheet) {
+        val nowSheet = System.currentTimeMillis()
+        val dnd = progress.dnd(nowSheet)
+        AlertDialog(
+            onDismissRequest = { showSheet = false },
+            title = { Text("$displayName · ${progress.level()} lvl") },
+            text = {
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    Text("${progress.xp} XP · ${progress.completed} done · ${progress.failed} failed")
+                    Text(
+                        "Today: ${progress.dayCompleted} done, ${progress.dayFailed} failed, ${progress.dayWorkMs / 60000} min.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text("Achievements", style = MaterialTheme.typography.labelLarge)
+                    CompanionAchievements.all.forEach { achievement ->
+                        val earned = achievement.id in progress.achievements
+                        Text(
+                            (if (earned) "✓ " else "· ") + achievement.title + " — " + achievement.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        if (dnd) "Do not disturb is on. Nib is quiet." else "Click a helper pet in team mode to see its role. Pet is a status reflection, not an agent.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    CompanionProgressStore.setDnd(
+                        context,
+                        if (dnd) 0L else nowSheet + 60 * 60 * 1000L,
+                    )
+                    showSheet = false
+                }) { Text(if (dnd) "Unmute" else "Quiet 1 hour") }
+            },
+            dismissButton = { TextButton(onClick = { showSheet = false }) { Text("Close") } },
+        )
     }
 }
 
@@ -561,6 +655,18 @@ private fun DrawScope.drawPixelFx(
             val line = ((now / 1200L) % 4L).toInt()
             drawRect(Color(0xFF6F8098).copy(alpha = 0.10f), topLeft = Offset(0f, line * h / 4f), size = Size(w, h / 12f))
         }
+        CompanionMood.WAITING -> {
+            repeat(3) { index ->
+                val pulse = (sin(now / 300.0 + index).toFloat() + 1f) / 2f
+                pixel(cx + w * (0.25f + index * 0.08f), h * 0.22f, w * 0.04f, accent.copy(alpha = 0.35f + pulse * 0.65f))
+            }
+        }
+        CompanionMood.STUCK -> {
+            repeat(2) { index ->
+                pixel(cx + w * 0.28f, headY - h * (0.24f + index * 0.10f), w * 0.06f, red.copy(alpha = 0.8f))
+                pixel(cx + w * 0.30f, headY - h * (0.17f + index * 0.10f), w * 0.035f, red.copy(alpha = 0.8f))
+            }
+        }
         CompanionMood.IDLE -> {
             repeat(2) { index ->
                 val phase = ((now / 2200.0) + index * 0.5) % 1.0
@@ -579,7 +685,8 @@ fun CompanionAvatar(character: CompanionCharacter, mood: CompanionMood, modifier
 
 @Composable
 private fun moodColor(mood: CompanionMood): Color = when (mood) {
-    CompanionMood.WORRIED -> MaterialTheme.colorScheme.error
+    CompanionMood.WORRIED, CompanionMood.STUCK -> MaterialTheme.colorScheme.error
+    CompanionMood.WAITING -> MaterialTheme.colorScheme.secondary
     CompanionMood.TEAM -> MaterialTheme.colorScheme.tertiary
     CompanionMood.HAPPY -> MaterialTheme.colorScheme.primary
     CompanionMood.SLEEPING, CompanionMood.OFFLINE -> MaterialTheme.colorScheme.onSurfaceVariant

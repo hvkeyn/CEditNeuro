@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.106
+## New in 0.99.107
+
+- **Pets grow with the work**: XP, levels, achievements, today stats, quiet mode, team helper pets, waiting/stuck states. Tap the pet for its sheet. Original Canvas roster and custom image/sprite sheet remain; Perklings releases contain only binaries/notes, so this is a feature-level redesign.
 
 - **Performance pass**: profile backups coalesce for 5 s instead of rewriting the whole 8 MB profile every 400 ms; the old backup is read only when needed. Quick-open file scans are cached for 1.5 s, stored tool outputs are capped, and the agent caches encoded tool schemas across rounds. Startup and chat saves do less disk I/O and CPU work.
 
