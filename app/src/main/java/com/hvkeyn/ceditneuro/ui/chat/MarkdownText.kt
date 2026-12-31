@@ -338,16 +338,27 @@ private fun TableBlock(
     codeBackground: Color,
     onOpen: (String) -> Unit,
 ) {
-    Column(
+    val columns = maxOf(table.header.size, table.rows.maxOfOrNull { it.size } ?: 0).coerceAtLeast(1)
+    val scroll = rememberScrollState()
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .horizontalScroll(scroll),
     ) {
-        TableRow(table.header, color, linkColor, codeColor, codeBackground, onOpen, header = true)
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        table.rows.forEach { row ->
-            TableRow(row, color, linkColor, codeColor, codeBackground, onOpen, header = false)
+        Column(modifier = Modifier.width((140 * columns).dp)) {
+            TableRow(table.header, color, linkColor, codeColor, codeBackground, onOpen, header = true)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            table.rows.forEach { row ->
+                TableRow(row, color, linkColor, codeColor, codeBackground, onOpen, header = false)
+            }
         }
+    }
+    if (columns >= 4) {
+        Text(
+            "Swipe the table horizontally →",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

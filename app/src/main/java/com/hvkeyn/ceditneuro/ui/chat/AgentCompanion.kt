@@ -52,7 +52,9 @@ import com.hvkeyn.ceditneuro.ui.CompanionCharacter
 import com.hvkeyn.ceditneuro.ui.CompanionMood
 import com.hvkeyn.ceditneuro.ui.CompanionProgress
 import com.hvkeyn.ceditneuro.ui.CompanionProgressStore
+import com.hvkeyn.ceditneuro.ui.PerklingModels
 import com.hvkeyn.ceditneuro.ui.TeamLooks
+import com.hvkeyn.ceditneuro.ui.drawPerkling
 import com.hvkeyn.ceditneuro.ui.CompanionRoster
 import com.hvkeyn.ceditneuro.ui.CompanionSpriteSheet
 import com.hvkeyn.ceditneuro.ui.WorkspaceUiState
@@ -174,7 +176,9 @@ fun AgentCompanion(state: WorkspaceUiState, settings: AgentSettings, compact: Bo
                         .clip(CircleShape),
                 )
                 else -> Canvas(modifier = Modifier.size(if (compact) 44.dp else 50.dp)) {
-                    drawChibi(character, mood.mood, beat, blink, look, sway)
+                    val pixel = character.pixelModel?.let { PerklingModels.byId(it) }
+                    if (pixel != null) drawPerkling(pixel, mood.mood, now, beat, blink, look)
+                    else drawChibi(character, mood.mood, beat, blink, look, sway)
                 }
             }
             if (settings.companionEffects) {

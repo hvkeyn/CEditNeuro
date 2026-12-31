@@ -26,7 +26,10 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.107
+## New in 0.99.108
+
+- **Perklings pixel models**: ported all 11 16×16 pet models from the public v0.8.2 app bundle (Claude, Cursor, Antigravity, LM Studio, Codex, Copilot, Ollama, Gemini, OpenCode, Cline, Grok). They are in Settings → Companion alongside the original chibis; each has its own palette, eyes, blush, feet, tail/tentacles, antenna/rotor and floating behaviour.
+- **Wide Markdown tables**: chat tables now get an explicit content width and horizontal scroll, with a swipe hint for 4+ columns, instead of clipping at the chat edge.
 
 - **Pets grow with the work**: XP, levels, achievements, today stats, quiet mode, team helper pets, waiting/stuck states. Tap the pet for its sheet. Original Canvas roster and custom image/sprite sheet remain; Perklings releases contain only binaries/notes, so this is a feature-level redesign.
 
