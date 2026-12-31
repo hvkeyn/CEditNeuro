@@ -19,7 +19,7 @@ fun DrawScope.drawPerkling(model: PerklingModel, mood: CompanionMood, now: Long,
     fun pixel(x: Float, y: Float, color: Color, alpha: Float = 1f) {
         drawRect(color.copy(alpha = alpha), topLeft = Offset(left + x * s, top + y * s), size = Size(s * 1.04f, s * 1.04f))
     }
-    fun rows(source: List<String>, palette: Map<Char, Long>, dx: Float = -8f, dy: Float = -15f, alpha: Float = 1f) {
+    fun rows(source: List<String>, palette: Map<Char, Long>, dx: Float = 0f, dy: Float = 0f, alpha: Float = 1f) {
         source.forEachIndexed { r, row ->
             row.forEachIndexed { c, ch ->
                 if (ch == '.') return@forEachIndexed
@@ -41,15 +41,15 @@ fun DrawScope.drawPerkling(model: PerklingModel, mood: CompanionMood, now: Long,
 
     model.tail?.let { tail ->
         val wag = if (mood == CompanionMood.WORKING) sin(now / 90.0).toFloat() else sin(now / 420.0).toFloat()
-        rows(tail.rows, tail.palette, tail.x - 8f, tail.y - 15f + wag)
+        rows(tail.rows, tail.palette, tail.x, tail.y + wag)
     }
     model.tentacles?.let { tentacles ->
         tentacles.xs.forEachIndexed { i, x ->
             for (k in 0 until tentacles.len.toInt()) {
                 val sway = (sin(now / 300.0 + i * 0.9 + k * 0.7) * (k / 2.5)).toFloat()
                 pixel(
-                    x - 8f + sway,
-                    tentacles.y - 15f + k,
+                    x + sway,
+                    tentacles.y + k,
                     Color(if (k == tentacles.len.toInt() - 1) tentacles.tip else tentacles.color),
                     0.9f,
                 )
@@ -62,28 +62,28 @@ fun DrawScope.drawPerkling(model: PerklingModel, mood: CompanionMood, now: Long,
     model.feetY?.let { fy ->
         if (!model.floats) model.feetXs.forEach { fx ->
             val step = if (mood == CompanionMood.WORKING) (if ((now / 100) % 2L == 0L) -0.5f else 0.5f) else 0f
-            rows(listOf("bb"), mapOf('b' to (model.feetColor ?: 0xFF1A1412)), fx - 8.5f, fy - 15f + step)
+            rows(listOf("bb"), mapOf('b' to (model.feetColor ?: 0xFF1A1412)), fx, fy + step)
         }
     }
     model.propeller?.let { (px, py) ->
         val spin = mood != CompanionMood.SLEEPING && ((now / (if (mood == CompanionMood.WORKING) 35 else 70)) % 2L == 0L)
         val width = if (spin) 8f else 4f
-        pixel(px - 8f - width / 2f, py - 15f, Color(0xFF1A1840))
-        pixel(px - 8f - width / 2f + width - 1f, py - 15f, Color(0xFF1A1840))
+        pixel(px - width / 2f, py, Color(0xFF1A1840))
+        pixel(px - width / 2f + width - 1f, py, Color(0xFF1A1840))
     }
     model.antenna?.let { (ax, ay) ->
         val on = mood == CompanionMood.WORKING || mood == CompanionMood.THINKING || mood == CompanionMood.WAITING || mood == CompanionMood.HAPPY
-        pixel(ax - 8f, ay - 15f, if (on) Color(0xFFFFB347) else Color(0xFF7A5520))
-        pixel(ax - 8f + 1f, ay - 15f, if (on) Color(0xFFFFB347) else Color(0xFF7A5520))
+        pixel(ax, ay, if (on) Color(0xFFFFB347) else Color(0xFF7A5520))
+        pixel(ax + 1f, ay, if (on) Color(0xFFFFB347) else Color(0xFF7A5520))
     }
     model.blushColor?.takeIf { model.blush.isNotEmpty() && (mood == CompanionMood.IDLE || mood == CompanionMood.HAPPY) }?.let { color ->
-        model.blush.forEach { (bx, by) -> pixel(bx - 8f, by - 15f, Color(color), 0.9f) }
+        model.blush.forEach { (bx, by) -> pixel(bx, by, Color(color), 0.9f) }
     }
 
     val eyeRows = if (mood == CompanionMood.SLEEPING || blink) 0.55f else model.eyeH
     model.eyes.forEach { (ex, ey) ->
-        val x = ex - 8f
-        val y = ey - 15f + (if (mood == CompanionMood.THINKING) look * 0.5f else 0f)
+        val x = ex
+        val y = ey + (if (mood == CompanionMood.THINKING) look * 0.5f else 0f)
         when (mood) {
             CompanionMood.SLEEPING -> pixel(x, y + eyeRows - 1f, eye, 0.85f)
             CompanionMood.HAPPY -> {
@@ -114,15 +114,15 @@ fun DrawScope.drawPerkling(model: PerklingModel, mood: CompanionMood, now: Long,
     }
     model.prompt?.let { (px, py) ->
         if (mood != CompanionMood.SLEEPING && (now / 500) % 2L == 0L) {
-            pixel(px - 8f, py - 15f, eye)
-            pixel(px - 8f + 1f, py - 15f, eye)
+            pixel(px, py, eye)
+            pixel(px + 1f, py, eye)
         }
     }
     if (model.orbit && mood != CompanionMood.SLEEPING) {
         val a = now / 260.0
         val ox = cos(a).toFloat() * 10f
         val oy = sin(a).toFloat() * 3f
-        pixel(8f + ox - 0.5f, 8f + oy - 15f, Color(0xFF7FF0D0))
+        pixel(8f + ox - 0.5f, 8f + oy, Color(0xFF7FF0D0))
     }
     if (mood == CompanionMood.WAITING) {
         val pulse = ((sin(now / 220.0) + 1.0) / 2.0).toFloat()

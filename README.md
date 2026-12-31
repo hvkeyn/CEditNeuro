@@ -26,7 +26,9 @@ No vendor lock-in: any model exposed through an OpenAI-compatible endpoint, incl
 
 ---
 
-## New in 0.99.108
+## New in 0.99.109
+
+- **Pixel pet alignment fixed**: Perklings sprites now use top-left 16×16 coordinates for the body, eyes, blush, feet, tail, tentacles, antenna, rotor and prompt; before they inherited the old centered-canvas offsets and drew outside the pet card / over the skill row. Verified on the phone with Лама.
 
 - **Perklings pixel models**: ported all 11 16×16 pet models from the public v0.8.2 app bundle (Claude, Cursor, Antigravity, LM Studio, Codex, Copilot, Ollama, Gemini, OpenCode, Cline, Grok). They are in Settings → Companion alongside the original chibis; each has its own palette, eyes, blush, feet, tail/tentacles, antenna/rotor and floating behaviour.
 - **Wide Markdown tables**: chat tables now get an explicit content width and horizontal scroll, with a swipe hint for 4+ columns, instead of clipping at the chat edge.
